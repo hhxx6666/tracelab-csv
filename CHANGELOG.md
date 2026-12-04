@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.2.0-rc.1
+## 0.2.0
+
+Released from v0.2.0-rc.1 without code changes.
 
 - Keep out-of-tolerance intervals in time order through a change of sign. Merge consecutive spans only while the deviation stays beyond the same tolerance bound in comparable data.
 - Skip a configurable number of metadata lines before each CSV header. The offline report records the setting for each file.
