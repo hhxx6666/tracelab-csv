@@ -142,6 +142,10 @@
                 <label class="field"><span>触发次数（第几次）</span><input id="occurrence" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
               </div>
               <div class="field-pair">
+                <label class="field"><span>基准 A 跳过前置行</span><input id="skip-a" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+                <label class="field"><span>新版 B 跳过前置行</span><input id="skip-b" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+              </div>
+              <div class="field-pair">
                 <fieldset id="mapping-a"><legend>基准 A</legend></fieldset>
                 <fieldset id="mapping-b"><legend>新版 B</legend></fieldset>
               </div>
@@ -176,7 +180,7 @@
     <div class="guide-header"><h2 id="guide-title">使用指南</h2><form method="dialog"><button class="icon-button" aria-label="关闭"><svg class="icon"><use href="#i-close"></use></svg></button></form></div>
     <ol>
       <li><strong>试用电机样例。</strong> 用启动指令的第一次上升沿对齐两次记录。新版转速在启动后短时过冲，红色标出超过 ±50 rpm 的时段。</li>
-      <li><strong>拖入自己的 CSV。</strong> 分别拖到 A 和 B，也可以一次拖入两个文件。CSV 使用 UTF-8，首行为列名。时间必须严格递增，支持秒和毫秒。导入后填入绝对容差。</li>
+      <li><strong>拖入自己的 CSV。</strong> 分别拖到 A 和 B，也可以一次拖入两个文件。CSV 使用 UTF-8。若列名前有设备元数据，在「列映射与触发参数」中分别填写 A 和 B 要跳过的行数。时间必须严格递增，支持秒和毫秒。导入后填入绝对容差。</li>
       <li><strong>选择同一个事件。</strong> 展开「列映射与触发参数」，为两份文件选好时间、触发和测量信号列，再设置阈值和触发次数。没有触发列时，可选择从首个采样点对齐。</li>
       <li><strong>查看并导出。</strong> 绝对偏差大于容差时标红。点击「导出 HTML 报告」下载图表、参数和区间表，文件可离线打开。</li>
     </ol>

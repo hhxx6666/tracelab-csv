@@ -6,8 +6,14 @@
 })(globalThis, function () {
   'use strict';
 
-  function parseCSV(source) {
-    const text = source.replace(/^\uFEFF/, '').replace(/^(?:[^\S\r\n]*\r?\n)+/, '');
+  function parseCSV(source, skipRows = 0) {
+    if (!Number.isSafeInteger(skipRows) || skipRows < 0) throw new Error('跳过的前置行数须为非负整数。');
+    const input = source.replace(/^\uFEFF/, '');
+    const lineEnd = /\r\n|\r|\n/g;
+    for (let i = 0; i < skipRows; i++) {
+      if (!lineEnd.exec(input)) throw new Error('跳过前置行后找不到 CSV 表头。');
+    }
+    const text = input.slice(lineEnd.lastIndex).replace(/^(?:[^\S\r\n]*(?:\r\n|\r|\n))+/, '');
     if (!text.trim()) throw new Error('CSV 文件为空。');
     const header = text.match(/^(?:"(?:[^"]|"")*"|[^"\r\n])*/)?.[0] ?? '';
     const unquoted = header.replace(/"(?:[^"]|"")*"/g, '');
@@ -220,16 +226,26 @@
       if (Math.abs(right.delta) > Math.abs(peak.delta)) peak = right;
       if (right.breakBefore) continue;
       if (Math.abs(left.delta) <= tolerance && Math.abs(right.delta) <= tolerance) continue;
-      for (const sign of [1, -1]) {
+      // A reversal can produce two spans within one segment. Visit the left side first.
+      const signs = left.delta < right.delta ? [-1, 1] : [1, -1];
+      for (const sign of signs) {
         const lo = sign * left.delta;
         const hi = sign * right.delta;
         if (lo <= tolerance && hi <= tolerance) continue;
-        const crossing = () => left.t + (right.t - left.t) * (tolerance - lo) / (hi - lo);
+        const crossing = () => {
+          if (lo === tolerance) return left.t;
+          if (hi === tolerance) return right.t;
+          const difference = hi - lo;
+          const fraction = Number.isFinite(difference)
+            ? (tolerance - lo) / difference
+            : (tolerance / 2 - lo / 2) / (hi / 2 - lo / 2);
+          return left.t + (right.t - left.t) * fraction;
+        };
         const from = lo > tolerance ? left.t : crossing();
         const to = hi > tolerance ? right.t : crossing();
         const spanPeak = lo >= hi ? left : right;
         const previous = intervals.at(-1);
-        if (previous && previous.sign === sign && previous.end === from) {
+        if (lo > tolerance && previous?.sign === sign && previous.end === left.t) {
           previous.end = to;
           if (Math.abs(spanPeak.delta) > Math.abs(previous.peak.delta)) previous.peak = spanPeak;
         } else {
@@ -237,7 +253,6 @@
         }
       }
     }
-    intervals.sort((first, second) => first.start - second.start);
     const duration = intervals.reduce((sum, interval) => sum + (interval.end - interval.start), 0);
     const rmse = timeWeightedRMSE(points, peak, comparableDuration);
     return { points, intervals, peak, start, end, duration, tolerance, gaps, comparableDuration, rmse };

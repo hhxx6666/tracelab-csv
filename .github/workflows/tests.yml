@@ -21,3 +21,14 @@ jobs:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
       - run: node --test
+      - name: Package the offline site
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        run: |
+          version=$(node -p "require('./package.json').version")
+          git archive --format=zip --prefix=tracelab-csv/ --output="tracelab-csv-${version}.zip" "$GITHUB_SHA"
+      - uses: actions/upload-artifact@v4
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        with:
+          name: tracelab-csv-${{ github.sha }}
+          path: tracelab-csv-*.zip
+          if-no-files-found: error

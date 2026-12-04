@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
@@ -32,6 +33,41 @@ test('支持带引号的字段，包括引号内的分隔符与转义引号', ()
 
 test('跳过开头的空行与结尾的空行', () => {
   assert.deepEqual(parseCSV('\n\n a,b\n1,2\n3,4\n\n\n').records, [['1', '2'], ['3', '4']]);
+});
+
+test('先按文件跳过指定的物理前置行，再识别分隔符与列名', () => {
+  const raw = '\uFEFFModel,MDO3024\r\nHorizontal Units,s\r\nSample Interval,0.0001\r\nVertical Units,V\r\nTIME,CH1\r\n0,1\r\n0.0001,2';
+  assert.deepEqual(parseCSV(raw).headers, ['Model', 'MDO3024']);
+  assert.deepEqual(parseCSV(raw, 4), { headers: ['TIME', 'CH1'], records: [['0', '1'], ['0.0001', '2']] });
+  assert.deepEqual(parseCSV('Model,MDO3024\nTIME;CH1\n0;1\n1;2', 1).headers, ['TIME', 'CH1']);
+  assert.deepEqual(parseCSV('ignored\rTIME,CH1\r0,1\r1,2', 1).headers, ['TIME', 'CH1']);
+  assert.throws(() => parseCSV(raw, 99), /找不到 CSV 表头/);
+  for (const rows of [-1, 0.5, Infinity]) assert.throws(() => parseCSV(raw, rows), /非负整数/);
+});
+
+test('Tektronix 实测双波形跳过四行后可按 2.5 V 上升沿对齐', () => {
+  const scopeColumns = { time: 'TIME', signal: 'CH1', trigger: 'CH1', timeUnit: 's' };
+  const traces = ['rising.csv', 'rising-candidate.csv'].map(name => {
+    const source = readFileSync(new URL('../samples/tektronix-mdo3024/' + name, import.meta.url), 'utf8');
+    const csv = parseCSV(source, 4);
+    assert.deepEqual(csv.headers, ['TIME', 'CH1']);
+    assert.equal(csv.records.length, 97);
+    return prepare(csv, scopeColumns, event({ threshold: 2.5 }));
+  });
+  close(traces[0].triggerTime * 1e9, 0.0625);
+  close(traces[1].triggerTime * 1e9, 0.43333333333333335);
+  const result = compare(...traces, 0.4);
+  assert.equal(result.gaps.length, 0);
+  close(result.comparableDuration * 1e9, 38.02916666666666);
+  close(result.peak.delta, -0.58333333, 1e-8);
+  close(result.rmse, 0.1718236, 1e-8);
+  assert.equal(result.intervals.length, 2);
+  assert.deepEqual(result.intervals.map(interval => interval.sign), [1, -1]);
+  close(result.intervals[0].start * 1e9, -1.9458333333333333);
+  close(result.intervals[0].end * 1e9, -1.0375);
+  close(result.intervals[1].start * 1e9, 0.5916666666666667);
+  close(result.intervals[1].end * 1e9, 1.6541666666666667);
+  close(result.duration * 1e9, 1.9708333333333345);
 });
 
 test('拒绝无法安全解析的 CSV', () => {
@@ -111,6 +147,38 @@ test('一段内从正超差跨到负超差时切分成两个方向相反的区�
   close(result.intervals[0].end, 10 / 120);
   close(result.intervals[1].start, 110 / 120);
   close(result.intervals[1].end, 1);
+});
+
+test('反向穿越后与同方向的相邻区间合并，并保留各自峰值', () => {
+  for (const direction of [1, -1]) {
+    const result = compare(series([0, 1, 2], [0, 0, 0]), series([0, 1, 2], [-60, 60, 70].map(value => direction * value)), 50);
+    assert.equal(result.intervals.length, 2);
+    assert.deepEqual(result.intervals.map(interval => interval.sign), [-direction, direction]);
+    assert.deepEqual(result.intervals.map(interval => interval.peak.delta), [-60 * direction, 70 * direction]);
+    close(result.intervals[0].start, 0);
+    close(result.intervals[0].end, 1 / 12);
+    close(result.intervals[1].start, 11 / 12);
+    close(result.intervals[1].end, 2);
+    close(result.duration, 7 / 6);
+  }
+});
+
+test('两个有限端点的差值溢出时仍能求出反向穿越时间', () => {
+  const peak = Number.MAX_VALUE;
+  const result = compare(series([0, 1], [0, 0]), series([0, 1], [-peak, peak]), peak / 2);
+  assert.deepEqual(result.intervals.map(({ start, end }) => [start, end]), [[0, 0.25], [0.75, 1]]);
+});
+
+test('同方向的超差区间在采样缺口或恰好等于容差的采样点处分段', () => {
+  const baseline = series([0, 1, 2, 3], [0, 0, 0, 0]);
+  baseline.gaps = [{ start: 1, end: 2 }];
+  const result = compare(baseline, series([0, 1, 2, 3], [60, 70, 80, 90]), 50);
+  assert.deepEqual(result.intervals.map(({ start, end, peak }) => [start, end, peak.delta]), [[0, 1, 70], [2, 3, 90]]);
+  assert.equal(result.duration, 2);
+
+  const touches = compare(series([0, 1, 2], [0, 0, 0]), series([0, 1, 2], [60, 50, 70]), 50);
+  assert.deepEqual(touches.intervals.map(({ start, end, peak }) => [start, end, peak.delta]), [[0, 1, 60], [1, 2, 70]]);
+  assert.equal(touches.duration, 2);
 });
 
 test('超差区间的端点落在容差边界上而不是采样点上', () => {

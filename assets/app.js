@@ -34,13 +34,31 @@
     error.hidden = !message;
   }
 
+  function parseSource(side) {
+    const source = model.sources[side];
+    if (!source) return;
+    const previous = source.csv?.headers;
+    source.skipRows = get('skip-' + side).valueAsNumber;
+    try {
+      source.csv = parseCSV(source.text, source.skipRows);
+      const { headers } = source.csv;
+      if (!previous || headers.length !== previous.length || headers.some((header, index) => header !== previous[index])) {
+        source.columns = guessColumns(headers);
+      }
+      source.error = '';
+    } catch (error) {
+      source.csv = null;
+      source.error = error.message;
+    }
+  }
+
   function populateMapping(side) {
     const source = model.sources[side];
     const fieldset = get('mapping-' + side);
     const legend = fieldset.querySelector('legend');
     fieldset.replaceChildren(legend);
-    fieldset.disabled = !source;
-    const headers = source?.csv.headers ?? [];
+    fieldset.disabled = !source?.csv;
+    const headers = source?.csv?.headers ?? [];
     const fields = [
       ['time', '时间列', headers.map(header => selectOption(header, header))],
       ['signal', '信号列', headers.map(header => selectOption(header, header))],
@@ -55,7 +73,7 @@
       const select = document.createElement('select');
       select.id = side + '-' + key;
       select.replaceChildren(...options);
-      select.value = source?.columns[key] ?? '';
+      select.value = source?.columns?.[key] ?? '';
       select.addEventListener('change', () => {
         source.columns[key] = select.value;
         recalculate();
@@ -71,9 +89,10 @@
       const name = get('name-' + side);
       name.textContent = source?.name ?? '导入' + slotName(side) + ' CSV';
       name.title = source?.name ?? '';
-      get('meta-' + side).textContent = source
-        ? source.csv.records.length.toLocaleString('zh-CN') + ' 个采样点 · ' + (model.demo ? '示例数据' : '本地文件')
-        : '拖入文件或点击选择';
+      const label = model.demo ? '示例数据' : '本地文件';
+      get('meta-' + side).textContent = !source ? '拖入文件或点击选择'
+        : source.csv ? source.csv.records.length.toLocaleString('zh-CN') + ' 个采样点 · ' + label
+          : '已读取文件，请检查前置行和 CSV 格式';
       populateMapping(side);
     }
   }
@@ -104,10 +123,14 @@
     model.event = null;
     const { a, b } = model.sources;
     if (!model.unitEdited) {
-      const rpm = [a, b].every(source => /rpm/i.test(source?.columns.signal ?? ''));
+      const rpm = [a, b].every(source => /rpm/i.test(source?.columns?.signal ?? ''));
       get('signal-unit').value = rpm ? 'rpm' : '';
     }
-    if (a && b) {
+    const parseErrors = ['a', 'b'].filter(side => model.sources[side]?.error)
+      .map(side => slotName(side) + ' · ' + model.sources[side].error);
+    if (parseErrors.length) {
+      setError(parseErrors.join(' / '));
+    } else if (a && b) {
       try {
         const event = eventSettings();
         const gapInput = get('max-gap');
@@ -136,12 +159,12 @@
   function loadDemo() {
     importEpoch++;
     for (const side of ['a', 'b']) {
-      const csv = parseCSV(motorCSV(side === 'b'));
+      get('skip-' + side).value = '0';
       model.sources[side] = {
         name: side === 'a' ? 'motor-baseline.csv' : 'motor-v2.csv',
-        csv,
-        columns: guessColumns(csv.headers)
+        text: motorCSV(side === 'b')
       };
+      parseSource(side);
     }
     model.demo = true;
     model.view = 'curves';
@@ -296,8 +319,8 @@
   async function openFile(file) {
     if (file.size > maxFileSize) throw new Error(file.name + ' 超过单个文件 10 MiB 的大小上限。');
     try {
-      const csv = parseCSV(new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()));
-      return { name: file.name, csv, columns: guessColumns(csv.headers) };
+      const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+      return { name: file.name, text };
     } catch (error) {
       if (error instanceof TypeError) throw new Error(file.name + ' 无法读取为 UTF-8 文本。');
       throw new Error(file.name + ' · ' + error.message);
@@ -323,18 +346,20 @@
           model.unitEdited = false;
           get('tolerance').value = '';
         }
-        if (sources.length === 2) {
-          [model.sources.a, model.sources.b] = sources;
-        } else {
-          const slot = side ?? (model.sources.a && !model.sources.b ? 'b' : 'a');
-          model.sources[slot] = sources[0];
+        const slots = sources.length === 2 ? ['a', 'b']
+          : [side ?? (model.sources.a && !model.sources.b ? 'b' : 'a')];
+        for (const [index, slot] of slots.entries()) {
+          model.sources[slot] = sources[index];
+          parseSource(slot);
         }
         const { a, b } = model.sources;
-        const needsTrigger = get('edge').value !== 'first' && [a, b].some(source => source && !source.columns.trigger);
-        if (needsTrigger) get('advanced').open = true;
+        const invalidInput = [a, b].some(source => source?.error);
+        const needsTrigger = get('edge').value !== 'first' && [a, b].some(source => source?.csv && !source.columns.trigger);
+        if (invalidInput || needsTrigger) get('advanced').open = true;
         showFiles();
         recalculate();
-        announce(sources.length === 2 ? '已导入两份 CSV。' : '已导入 ' + sources[0].name + '。');
+        announce(invalidInput ? '文件已读取，请检查前置行和 CSV 格式。'
+          : sources.length === 2 ? '已导入两份 CSV。' : '已导入 ' + sources[0].name + '。');
       } catch (error) {
         if (epoch === importEpoch) setError(error.message);
       }
@@ -366,9 +391,9 @@
         ' · 红色区域 超差 · 黄色区域 采样缺口 · 灰色虚线 触发事件</p></section>';
     }).join('');
     const inputs = ['a', 'b'].map(side => {
-      const { name, csv, columns } = model.sources[side];
+      const { name, csv, columns, skipRows } = model.sources[side];
       return '<dt>' + slotName(side) + '</dt><dd>' + html(name) + ' · ' + csv.records.length + ' 个采样点<br>' +
-        '时间列 ' + html(columns.time) + ' (' + columns.timeUnit + ') · 信号列 ' + html(columns.signal) +
+        '跳过前置行 ' + skipRows + ' · 时间列 ' + html(columns.time) + ' (' + columns.timeUnit + ') · 信号列 ' + html(columns.signal) +
         (model.event.edge === 'first' ? '' : ' · 触发列 ' + html(columns.trigger)) +
         ' · 原始触发时刻 ' + format(model.anchors[side], 4) + ' s</dd>';
     }).join('');
@@ -427,6 +452,11 @@ ${charts}
     input.addEventListener('change', () => {
       queueImport(Array.from(input.files), side);
       input.value = '';
+    });
+    get('skip-' + side).addEventListener('change', () => {
+      parseSource(side);
+      showFiles();
+      recalculate();
     });
     button.addEventListener('dragover', event => {
       if (event.dataTransfer.types.includes('Files')) button.classList.add('drag-over');

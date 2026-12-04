@@ -15,9 +15,11 @@ Drop in two CSVs, align both runs on the same trigger event, find the intervals 
 
 Both samples are deterministically generated fixtures. The baseline is sampled every 25 ms, the candidate every 20 ms.
 
+To compare two real oscilloscope captures, try the shared Tektronix rising-edge example with RailTrace. It includes source data, import settings, expected results, and a downloadable report. [Measured Tektronix example](samples/tektronix-mdo3024/README.md)
+
 ## CSV format and trigger settings
 
-Use UTF-8 CSV with a unique column name on the first row. Commas, semicolons and tabs are supported, as are quoted fields.
+Use UTF-8 CSV with unique column names on the header row. Commas, semicolons and tabs are supported, as are quoted fields.
 
 ```csv
 time_s,start_cmd,speed_rpm
@@ -28,9 +30,11 @@ time_s,start_cmd,speed_rpm
 ```
 
 - The two files may use different column names and may each be in seconds or milliseconds. The time column must increase strictly and the selected columns must hold finite numbers. Both signals should share the same unit. Each file is limited to 10 MiB.
+- If a device writes metadata before the header, set the number of physical preamble lines to skip for A and B independently under **Column mapping and trigger**. The default is zero. You can change this setting after import without selecting the file again. The HTML report records the skip count for each input.
 - Pick the time, trigger and signal columns for each file under **Column mapping and trigger**. A rising edge goes from below the threshold to the threshold or above; a falling edge is the reverse. The trigger time is resolved by linear interpolation. You can choose the n-th crossing, or align on the **first sample** instead.
 - An interval longer than **Maximum sample interval (ms)** is a gap. By default, the threshold is five times the median interval of each file, using the smaller middle interval for an even count. Set it explicitly for sparse or deliberately irregular recordings. Alignment stops with an error if the selected observed trigger crossing lies in a gap.
-- The curves break in any gap within the overlap. The report lists each recording's gaps and the total comparable time, counting overlapping gaps once. Deviation is **candidate B − baseline A**. Tolerance crossings are estimated by linear interpolation only where both recordings have support, and are displayed with up to millisecond precision.
+- The curves break in any gap within the overlap. The report lists each recording's gaps and the total comparable time, counting overlapping gaps once. Deviation is **candidate B − baseline A**. Tolerance crossings are estimated by linear interpolation only where both recordings have support. Small times can appear in scientific notation.
+- One out-of-tolerance interval continues across neighboring samples while the deviation stays strictly outside the same tolerance bound. A return to the bound, a direction reversal, or a sampling gap ends that interval.
 - Time-weighted RMSE integrates squared deviation along the interpolated segments and divides by their comparable duration before taking the square root. Gaps contribute neither error nor duration. Inserting extra points on the same straight segment leaves the result unchanged.
 
 ## Run locally and deploy
@@ -51,4 +55,4 @@ The suite covers CSV parsing, column guessing, trigger alignment, the tolerance 
 
 ## License
 
-[MIT](LICENSE)
+TraceLab code is licensed under the [MIT License](LICENSE). The two measured Tektronix CSV excerpts use [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Data attribution](samples/tektronix-mdo3024/README.md#data-provenance)
