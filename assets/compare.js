@@ -156,6 +156,24 @@
     };
   }
 
+  function timeWeightedRMSE(points, peak, comparableDuration) {
+    if (peak === null) return null;
+    const scale = Math.abs(peak.delta);
+    if (scale === 0) return 0;
+    let weightedMeanSquare = 0;
+    for (let i = 1; i < points.length; i++) {
+      const right = points[i];
+      if (right.breakBefore) continue;
+      const left = points[i - 1];
+      const a = left.delta / scale;
+      const b = right.delta / scale;
+      const weight = (right.t - left.t) / comparableDuration;
+      // Exact integral of the squared linear interpolant, divided by the segment duration.
+      weightedMeanSquare += weight * (a * a + a * b + b * b) / 3;
+    }
+    return scale * Math.sqrt(Math.min(weightedMeanSquare, 1));
+  }
+
   function compare(a, b, tolerance) {
     if (!Number.isFinite(tolerance) || tolerance < 0) throw new Error('容差须为大于或等于 0 的数值。');
     const start = Math.max(a.time[0], b.time[0]);
@@ -221,7 +239,8 @@
     }
     intervals.sort((first, second) => first.start - second.start);
     const duration = intervals.reduce((sum, interval) => sum + (interval.end - interval.start), 0);
-    return { points, intervals, peak, start, end, duration, tolerance, gaps, comparableDuration };
+    const rmse = timeWeightedRMSE(points, peak, comparableDuration);
+    return { points, intervals, peak, start, end, duration, tolerance, gaps, comparableDuration, rmse };
   }
 
   function motorCSV(isCandidate) {

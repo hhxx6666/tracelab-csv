@@ -150,9 +150,19 @@ test('显式间隔上限能标记全空档，也会拒绝跨缺口的触发沿',
   const a = prepare(csv, columns(), event({ edge: 'first' }), 0.015);
   const result = compare(a, series([0, 0.1], [5, 5]), 10);
   assert.equal(result.comparableDuration, 0);
+  assert.equal(result.rmse, null);
   assert.equal(result.peak, null);
   assert.deepEqual(result.intervals, []);
   assert.deepEqual(result.points, []);
+});
+
+test('RMSE integrates the squared deviation over comparable time only', () => {
+  const baseline = series([0, 1, 3, 4], [0, 0, 0, 0]);
+  baseline.gaps = [{ start: 1, end: 3 }];
+  const uniform = compare(baseline, series([0, 1, 3, 4], [-2, 2, 4, 4]), 10);
+  const denser = compare(baseline, series([0, 0.2, 0.8, 1, 3, 4], [-2, -1.2, 1.2, 2, 4, 4]), 10);
+  close(uniform.rmse, Math.sqrt((4 / 3 + 16) / 2));
+  close(denser.rmse, uniform.rmse);
 });
 
 test('内置样例与 README 公布的演示数字一致', () => {

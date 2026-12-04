@@ -31,6 +31,7 @@ time_s,start_cmd,speed_rpm
 - Pick the time, trigger and signal columns for each file under **Column mapping and trigger**. A rising edge goes from below the threshold to the threshold or above; a falling edge is the reverse. The trigger time is resolved by linear interpolation. You can choose the n-th crossing, or align on the **first sample** instead.
 - An interval longer than **Maximum sample interval (ms)** is a gap. By default, the threshold is five times the median interval of each file, using the smaller middle interval for an even count. Set it explicitly for sparse or deliberately irregular recordings. Alignment stops with an error if the selected observed trigger crossing lies in a gap.
 - The curves break in any gap within the overlap. The report lists each recording's gaps and the total comparable time, counting overlapping gaps once. Deviation is **candidate B − baseline A**. Tolerance crossings are estimated by linear interpolation only where both recordings have support, and are displayed with up to millisecond precision.
+- Time-weighted RMSE integrates squared deviation along the interpolated segments and divides by their comparable duration before taking the square root. Gaps contribute neither error nor duration. Inserting extra points on the same straight segment leaves the result unchanged.
 
 ## Run locally and deploy
 

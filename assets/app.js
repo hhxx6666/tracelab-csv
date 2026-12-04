@@ -215,7 +215,8 @@
       : model.event ? '对齐到' + eventLabel(model.event) + ' · t = 0' : '相对触发时间';
     if (result) {
       get('chart-description').textContent += ' · 可比较 ' + seconds(result.comparableDuration) +
-        (result.gaps.length ? ' · ' + result.gaps.length + ' 处采样缺口' : '');
+        (result.gaps.length ? ' · ' + result.gaps.length + ' 处采样缺口' : '') +
+        (result.rmse === null ? '' : ' · RMSE ' + format(result.rmse, 3) + unitSuffix());
     }
     get('anchor-details').hidden = !model.anchors;
     if (model.anchors) {
@@ -393,6 +394,7 @@ th,td{padding:8px;white-space:nowrap;border-bottom:1px solid #e8edf4}th{backgrou
 <div class="metrics">
 <div><span>对比结论</span><strong class="${result.intervals.length ? 'bad' : result.gaps.length ? '' : 'good'}">${conclusion(result)}</strong></div>
 <div><span>最大偏差</span><strong>${result.peak ? html(signed(result.peak.delta, 2) + unitSuffix()) : '—'}</strong></div>
+<div><span>时间加权 RMSE</span><strong>${result.rmse === null ? '—' : html(format(result.rmse, 3) + unitSuffix())}</strong></div>
 <div><span>累计超差</span><strong>${seconds(result.duration)}</strong></div>
 <div><span>可比较时长</span><strong>${seconds(result.comparableDuration)}</strong></div>
 <div><span>允许偏差</span><strong>${html('±' + format(result.tolerance, 4) + unitSuffix())}</strong></div>
@@ -406,7 +408,7 @@ ${charts}
 <tbody>${gapRows}</tbody></table></div></section>
 <section><h2>对比参数</h2><dl>${inputs}
 <dt>触发事件</dt><dd>${html(event)}</dd><dt>重叠时段</dt><dd>${seconds(result.start)} 至 ${seconds(result.end)}（相对于触发事件）</dd></dl>
-<p>偏差 = 新版 B − 基准 A。仅在两侧都有采样支持的时段内做线性插值。超差区间边界为插值估计。</p></section></main></html>`;
+<p>偏差 = 新版 B − 基准 A。仅在两侧都有采样支持的时段内做线性插值。超差区间边界为插值估计。RMSE 按可比较时长加权。</p></section></main></html>`;
     const url = URL.createObjectURL(new Blob([markup], { type: 'text/html;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
