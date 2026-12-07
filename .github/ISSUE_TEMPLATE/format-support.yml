@@ -1,0 +1,34 @@
+name: Instrument CSV Format Support / Parse Failure
+description: Report an oscilloscope, logic analyzer, or data-logger CSV format that fails to import or align
+title: "[Format]: "
+labels: ["format-support"]
+body:
+  - type: input
+    id: instrument
+    attributes:
+      label: Instrument / software model
+      placeholder: e.g. Tektronix MDO3024, Keysight DSOX1204G, Rigol DS1054Z, Saleae Logic 2
+    validations:
+      required: true
+  - type: input
+    id: details
+    attributes:
+      label: Delimiter, encoding, preamble rows, and time unit
+      placeholder: e.g. Comma, UTF-8 with BOM, 4 preamble lines, seconds
+    validations:
+      required: true
+  - type: textarea
+    id: sample_csv
+    attributes:
+      label: First 10–15 sanitized lines of the CSV
+      description: Paste a small anonymized sample (header + metadata + a few data rows).
+      render: csv
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Trigger settings & expected outcome
+      description: Describe the trigger column/threshold, tolerance, and what error or unexpected behavior occurred.
+    validations:
+      required: true

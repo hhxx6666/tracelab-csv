@@ -2,7 +2,7 @@
 
 Drop in two CSVs, align both runs on the same trigger event, find the intervals that leave tolerance, and export a self-contained HTML report. Parsing and arithmetic happen in the browser — no upload, no build step.
 
-[简体中文](README.zh-CN.md) · **[Live demo](https://hhxx6666.github.io/tracelab-csv/)** · MIT
+[简体中文](README.zh-CN.md) · **[Live demo](https://hhxx6666.github.io/tracelab-csv/)** · [Changelog](CHANGELOG.md) · [MIT](LICENSE)
 
 ![The motor sample aligned on its start command, with the out-of-tolerance interval marked in red](docs/screenshot.png)
 
@@ -30,6 +30,7 @@ time_s,start_cmd,speed_rpm
 ```
 
 - The two files may use different column names and may each be in seconds or milliseconds. The time column must increase strictly and the selected columns must hold finite numbers. Both signals should share the same unit. Each file is limited to 10 MiB.
+- Built-in **Instrument CSV presets** under **Column mapping and trigger** cover Tektronix MDO/MSO (skips 4 metadata rows), Keysight/Agilent InfiniiVision (skips the units row), Rigol DS/MSO (skips the units row), and Saleae Logic 2 (`Time [s]`).
 - If a device writes metadata before the header, set the number of physical preamble lines to skip for A and B independently under **Column mapping and trigger**. The default is zero. You can change this setting after import without selecting the file again. The HTML report records the skip count for each input.
 - Pick the time, trigger and signal columns for each file under **Column mapping and trigger**. A rising edge goes from below the threshold to the threshold or above; a falling edge is the reverse. The trigger time is resolved by linear interpolation. You can choose the n-th crossing, or align on the **first sample** instead.
 - An interval longer than **Maximum sample interval (ms)** is a gap. By default, the threshold is five times the median interval of each file, using the smaller middle interval for an even count. Set it explicitly for sparse or deliberately irregular recordings. Alignment stops with an error if the selected observed trigger crossing lies in a gap.
@@ -48,6 +49,7 @@ To publish your own copy, open **Settings → Pages** in your repository and dep
 `assets/compare.js` also exports itself as CommonJS, so the comparison core runs under Node.js 22 or newer with nothing to install:
 
 ```sh
+npm run lint
 node --test
 ```
 

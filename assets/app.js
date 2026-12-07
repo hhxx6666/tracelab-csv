@@ -1,7 +1,7 @@
 (function () {
   'use strict';
 
-  const { parseCSV, guessColumns, prepare, compare, motorCSV } = window.TraceCompare;
+  const { INSTRUMENT_PRESETS, parseCSV, guessColumns, prepare, compare, motorCSV } = window.TraceCompare;
   const { draw, format, signed } = window.TraceChart;
   const get = id => document.getElementById(id);
   const canvas = get('chart');
@@ -38,18 +38,38 @@
     const source = model.sources[side];
     if (!source) return;
     const previous = source.csv?.headers;
+    const presetId = get('preset')?.value || 'generic';
+    const preset = INSTRUMENT_PRESETS[presetId] ?? INSTRUMENT_PRESETS.generic;
     source.skipRows = get('skip-' + side).valueAsNumber;
+    source.skipDataRows = preset.skipDataRows ?? 0;
     try {
-      source.csv = parseCSV(source.text, source.skipRows);
+      source.csv = parseCSV(source.text, source.skipRows, source.skipDataRows);
       const { headers } = source.csv;
       if (!previous || headers.length !== previous.length || headers.some((header, index) => header !== previous[index])) {
-        source.columns = guessColumns(headers);
+        source.columns = guessColumns(headers, presetId);
       }
       source.error = '';
     } catch (error) {
       source.csv = null;
       source.error = error.message;
     }
+  }
+
+  function applyInstrumentPreset(presetId) {
+    const preset = INSTRUMENT_PRESETS[presetId] ?? INSTRUMENT_PRESETS.generic;
+    for (const side of ['a', 'b']) {
+      get('skip-' + side).value = String(preset.skipRows);
+      if (model.sources[side]) {
+        model.sources[side].csv = null;
+        parseSource(side);
+      }
+    }
+    if (preset.signalUnit) {
+      get('signal-unit').value = preset.signalUnit;
+      model.unitEdited = true;
+    }
+    showFiles();
+    recalculate();
   }
 
   function populateMapping(side) {
@@ -158,6 +178,7 @@
 
   function loadDemo() {
     importEpoch++;
+    if (get('preset')) get('preset').value = 'generic';
     for (const side of ['a', 'b']) {
       get('skip-' + side).value = '0';
       model.sources[side] = {
@@ -508,6 +529,7 @@ ${charts}
     setCursor(Math.max(0, Math.min(last, target)), true);
   });
   for (const id of ['edge', 'threshold', 'occurrence', 'tolerance', 'max-gap']) get(id).addEventListener('change', recalculate);
+  get('preset')?.addEventListener('change', event => applyInstrumentPreset(event.target.value));
   get('signal-unit').addEventListener('input', () => { model.unitEdited = true; render(); });
   get('curves-tab').addEventListener('click', () => { model.view = 'curves'; showView(); });
   get('delta-tab').addEventListener('click', () => { model.view = 'delta'; showView(); });

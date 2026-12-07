@@ -6,8 +6,60 @@
 })(globalThis, function () {
   'use strict';
 
-  function parseCSV(source, skipRows = 0) {
+  const INSTRUMENT_PRESETS = Object.freeze({
+    generic: Object.freeze({
+      id: 'generic',
+      label: '通用 CSV（手动）',
+      skipRows: 0,
+      skipDataRows: 0,
+      timeUnit: 's',
+      signalUnit: '',
+    }),
+    'tektronix-mdo': Object.freeze({
+      id: 'tektronix-mdo',
+      label: 'Tektronix MDO/MSO（跳过 4 行元数据）',
+      skipRows: 4,
+      skipDataRows: 0,
+      timeUnit: 's',
+      signalUnit: 'V',
+      timePattern: /^TIME$/i,
+      signalPattern: /^CH\d+$/i,
+    }),
+    keysight: Object.freeze({
+      id: 'keysight',
+      label: 'Keysight / Agilent InfiniiVision（跳过单位行）',
+      skipRows: 0,
+      skipDataRows: 1,
+      timeUnit: 's',
+      signalUnit: 'V',
+      timePattern: /^(?:x-axis|time)$/i,
+      signalPattern: /^(?:\d+|CH\d+|Channel\s*\d+)$/i,
+    }),
+    rigol: Object.freeze({
+      id: 'rigol',
+      label: 'Rigol DS/MSO（跳过单位行）',
+      skipRows: 0,
+      skipDataRows: 1,
+      timeUnit: 's',
+      signalUnit: 'V',
+      timePattern: /^(?:X|Time)$/i,
+      signalPattern: /^CH\d+$/i,
+    }),
+    saleae: Object.freeze({
+      id: 'saleae',
+      label: 'Saleae Logic 2 CSV（Time [s]）',
+      skipRows: 0,
+      skipDataRows: 0,
+      timeUnit: 's',
+      signalUnit: 'V',
+      timePattern: /^Time\s*\[s\]$/i,
+      signalPattern: /^Channel\s*\d+/i,
+    }),
+  });
+
+  function parseCSV(source, skipRows = 0, skipDataRows = 0) {
     if (!Number.isSafeInteger(skipRows) || skipRows < 0) throw new Error('跳过的前置行数须为非负整数。');
+    if (!Number.isSafeInteger(skipDataRows) || skipDataRows < 0) throw new Error('跳过的数据行数须为非负整数。');
     const input = source.replace(/^\uFEFF/, '');
     const lineEnd = /\r\n|\r|\n/g;
     for (let i = 0; i < skipRows; i++) {
@@ -62,6 +114,7 @@
       }
     }
     const headers = records.shift() ?? [];
+    if (skipDataRows > 0) records.splice(0, skipDataRows);
     if (headers.length < 2 || headers.some(name => !name) || new Set(headers).size !== headers.length) {
       throw new Error('CSV 表头至少需要两列，列名须非空且互不重复。');
     }
@@ -76,13 +129,28 @@
     return Number(text);
   }
 
-  function guessColumns(headers) {
-    const time = headers.find(name => /^(time|timestamp|t)(?:\W|_|$)|^时间/i.test(name)) ?? headers[0];
+  function guessColumns(headers, presetId) {
+    const preset = presetId && INSTRUMENT_PRESETS[presetId];
+    const time = (preset?.timePattern && headers.find(name => preset.timePattern.test(name)))
+      ?? headers.find(name => /^(time|timestamp|t|x-axis|x)(?:\W|_|$)|^时间/i.test(name)) ?? headers[0];
     const trigger = headers.find(name => name !== time && /trigger|start|command|enable|触发|指令|启动/i.test(name)) ?? '';
-    const signal = headers.find(name => name !== time && name !== trigger && /rpm|speed|value|signal|转速|信号/i.test(name))
+    const signal = (preset?.signalPattern && headers.find(name => name !== time && preset.signalPattern.test(name)))
+      ?? headers.find(name => name !== time && name !== trigger && /rpm|speed|value|signal|转速|信号/i.test(name))
       ?? headers.find(name => name !== time && name !== trigger) ?? headers.find(name => name !== time);
-    const timeUnit = /(?:^|[\s(_\[])ms(?:$|[\s)\]])|毫秒/i.test(time) ? 'ms' : 's';
-    return { time, signal, trigger, timeUnit };
+    const timeUnit = preset?.timeUnit ?? (/(?:^|[\s(_\[])ms(?:$|[\s)\]])|毫秒/i.test(time) ? 'ms' : 's');
+    const resolvedTrigger = trigger || (preset && preset.id !== 'generic' ? signal : '');
+    return { time, signal, trigger: resolvedTrigger, timeUnit };
+  }
+
+  function detectPreset(source) {
+    const head = source.replace(/^\uFEFF/, '').split(/\r\n|\r|\n/, 6);
+    const first = head[0] ?? '';
+    const second = head[1] ?? '';
+    if (/^Model\s*,/i.test(first) && head.some(line => /^TIME\s*,/i.test(line))) return 'tektronix-mdo';
+    if (/^x-axis\s*,/i.test(first) && /^second\s*,/i.test(second)) return 'keysight';
+    if (/^X\s*,\s*CH\d+/i.test(first) && /^(?:Second|s)\s*,\s*Volt/i.test(second)) return 'rigol';
+    if (/^Time\s*\[s\]\s*,/i.test(first)) return 'saleae';
+    return null;
   }
 
   function sampleLimit(time, maximum) {
@@ -278,5 +346,5 @@
     return lines.join('\n') + '\n';
   }
 
-  return { parseCSV, guessColumns, prepare, compare, motorCSV };
+  return { INSTRUMENT_PRESETS, parseCSV, guessColumns, detectPreset, prepare, compare, motorCSV };
 });

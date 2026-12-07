@@ -20,6 +20,8 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
+      - name: Check JavaScript syntax
+        run: npm run lint
       - run: node --test
       - name: Package the offline site
         if: matrix.os == 'ubuntu-latest' && matrix.node == 22

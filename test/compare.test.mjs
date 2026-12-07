@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
-const { parseCSV, guessColumns, prepare, compare, motorCSV } = require('../assets/compare.js');
+const { INSTRUMENT_PRESETS, parseCSV, guessColumns, detectPreset, prepare, compare, motorCSV } = require('../assets/compare.js');
 
 const close = (actual, expected, epsilon = 1e-9) =>
   assert.ok(Math.abs(actual - expected) <= epsilon, `${actual} 与 ${expected} 的差超过 ${epsilon}`);
@@ -256,4 +256,41 @@ test('内置样例与 README 公布的演示数字一致', () => {
   close(result.duration, 0.782, 1e-3);
   close(result.peak.delta, 167.0, 0.1);
   assert.equal(result.intervals[0].sign, 1);
+});
+
+test('仪器 CSV 预设支持 Tektronix、Keysight、Rigol 与 Saleae Logic 格式', () => {
+  const tekSource = readFileSync(new URL('../samples/tektronix-mdo3024/rising.csv', import.meta.url), 'utf8');
+  assert.equal(detectPreset(tekSource), 'tektronix-mdo');
+  const tekPreset = INSTRUMENT_PRESETS['tektronix-mdo'];
+  const tekCsv = parseCSV(tekSource, tekPreset.skipRows, tekPreset.skipDataRows);
+  assert.deepEqual(guessColumns(tekCsv.headers, 'tektronix-mdo'), {
+    time: 'TIME', signal: 'CH1', trigger: 'CH1', timeUnit: 's',
+  });
+
+  const keysightRaw = 'x-axis,1,2\nsecond,Volt,Volt\n0.000,0.0,0.0\n0.001,3.3,1.8\n';
+  assert.equal(detectPreset(keysightRaw), 'keysight');
+  const ksPreset = INSTRUMENT_PRESETS.keysight;
+  const ksCsv = parseCSV(keysightRaw, ksPreset.skipRows, ksPreset.skipDataRows);
+  assert.deepEqual(ksCsv.headers, ['x-axis', '1', '2']);
+  assert.equal(ksCsv.records.length, 2);
+  assert.deepEqual(guessColumns(ksCsv.headers, 'keysight'), {
+    time: 'x-axis', signal: '1', trigger: '1', timeUnit: 's',
+  });
+
+  const rigolRaw = 'X,CH1,CH2\nSecond,Volt,Volt\n0.0,0.0,0.0\n0.002,5.0,3.3\n';
+  assert.equal(detectPreset(rigolRaw), 'rigol');
+  const rigolPreset = INSTRUMENT_PRESETS.rigol;
+  const rigolCsv = parseCSV(rigolRaw, rigolPreset.skipRows, rigolPreset.skipDataRows);
+  assert.equal(rigolCsv.records.length, 2);
+  assert.deepEqual(guessColumns(rigolCsv.headers, 'rigol'), {
+    time: 'X', signal: 'CH1', trigger: 'CH1', timeUnit: 's',
+  });
+
+  const saleaeRaw = 'Time [s],Channel 0,Channel 1\n0.000,0,0\n0.005,1,0\n';
+  assert.equal(detectPreset(saleaeRaw), 'saleae');
+  const saleaePreset = INSTRUMENT_PRESETS.saleae;
+  const saleaeCsv = parseCSV(saleaeRaw, saleaePreset.skipRows, saleaePreset.skipDataRows);
+  assert.deepEqual(guessColumns(saleaeCsv.headers, 'saleae'), {
+    time: 'Time [s]', signal: 'Channel 0', trigger: 'Channel 0', timeUnit: 's',
+  });
 });

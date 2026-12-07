@@ -2,7 +2,7 @@
 
 拖入两份 CSV，按同一个触发事件对齐实验记录，找出超差时段并导出可离线打开的 HTML 报告。CSV 由浏览器读取和计算。
 
-[English](README.md) · **[打开在线演示](https://hhxx6666.github.io/tracelab-csv/)** · MIT
+[English](README.md) · **[打开在线演示](https://hhxx6666.github.io/tracelab-csv/)** · [变更记录](CHANGELOG.md) · [MIT](LICENSE)
 
 ![电机样例对齐到启动指令后，超差区间被标红](docs/screenshot.png)
 
@@ -30,6 +30,7 @@ time_s,start_cmd,speed_rpm
 ```
 
 - 两份文件可以使用不同列名，也可以分别选择秒或毫秒。时间列必须严格递增，所选列须为有限数值。两条信号应使用相同的测量单位。每个文件最大 10 MiB。
+- 「列映射与触发参数」内置主流**仪器 CSV 预设**，支持 Tektronix MDO/MSO（自动跳过 4 行元数据）、Keysight / Agilent InfiniiVision（跳过单位行）、Rigol DS/MSO（跳过单位行）以及 Saleae Logic 2（`Time [s]`）。
 - 设备在列名之前写入元数据时，可在「列映射与触发参数」中分别设置 A、B 要跳过的物理行数，默认是 0。导入后可直接调整，无需重新选文件。HTML 报告记录两份文件各自的跳过行数。
 - 在 **列映射与触发参数** 内选择两个文件的时间、触发与信号列。上升沿从阈值下方穿越到阈值或以上，下降沿反之。触发时间在线性插值后确定。可选第几次穿越，也可以任选 **首个采样点** 对齐。
 - 相邻采样点的间隔超过「最大采样间隔」时标记为缺口。留空时两份记录分别使用各自中位间隔的五倍，间隔数量为偶数时取中间较小的一项。稀疏或刻意不等间隔的记录可手动填写上限。所选触发沿跨缺口时，需要更换对齐方式或检查间隔设置。
@@ -48,6 +49,7 @@ time_s,start_cmd,speed_rpm
 `assets/compare.js` 同时以 CommonJS 导出，可以直接在 Node.js 22 或更新版本上测试，无需安装依赖：
 
 ```sh
+npm run lint
 node --test
 ```
 

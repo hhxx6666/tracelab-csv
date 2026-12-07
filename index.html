@@ -137,6 +137,15 @@
           <details id="advanced" class="advanced">
             <summary>列映射与触发参数<svg class="icon"><use href="#i-chevron"></use></svg></summary>
             <div class="advanced-fields">
+              <label class="field"><span>仪器 CSV 预设</span>
+                <select id="preset">
+                  <option value="generic">通用 CSV（手动）</option>
+                  <option value="tektronix-mdo">Tektronix MDO/MSO（跳过 4 行元数据）</option>
+                  <option value="keysight">Keysight / Agilent InfiniiVision（跳过单位行）</option>
+                  <option value="rigol">Rigol DS/MSO（跳过单位行）</option>
+                  <option value="saleae">Saleae Logic 2 CSV（Time [s]）</option>
+                </select>
+              </label>
               <div id="trigger-parameters" class="field-pair">
                 <label class="field"><span>触发阈值</span><input id="threshold" type="number" step="any" value="0.5" inputmode="decimal"></label>
                 <label class="field"><span>触发次数（第几次）</span><input id="occurrence" type="number" min="1" step="1" value="1" inputmode="numeric"></label>

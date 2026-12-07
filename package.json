@@ -3,8 +3,19 @@
   "version": "0.2.0",
   "private": true,
   "description": "Align two CSV experiment records on one trigger event and mark the out-of-tolerance intervals",
+  "homepage": "https://hhxx6666.github.io/tracelab-csv/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hhxx6666/tracelab-csv.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hhxx6666/tracelab-csv/issues"
+  },
   "type": "commonjs",
   "engines": { "node": ">=22" },
-  "scripts": { "test": "node --test" },
+  "scripts": {
+    "lint": "node -e \"const cp=require('node:child_process');for(const f of ['assets/compare.js','assets/chart.js','assets/app.js','test/compare.test.mjs'])cp.execFileSync(process.execPath,['--check',f],{stdio:'inherit'})\"",
+    "test": "node --test"
+  },
   "license": "MIT"
 }
