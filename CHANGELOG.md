@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.0
+
+- Add built-in hardware instrument CSV presets (Tektronix MDO/MSO, Keysight/Agilent InfiniiVision, Rigol DS/MSO, Saleae Logic 2) with `skipDataRows`, preset `timeUnit` application, automatic unit reset when switching back to generic CSV, and preset/data-row recording in exported offline HTML reports.
+- Cross-link the live app footer with RailTrace's interactive report previews and add a Format Support Issue Form.
+- Add `npm run lint` and Biome static checks to CI, and add top-level `CHANGELOG.md` links in both READMEs.
+
 ## 0.2.0
 
 Released from v0.2.0-rc.1 without code changes.

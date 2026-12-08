@@ -66,7 +66,7 @@ test('Tektronix 实测双波形跳过四行后可按 2.5 V 上升沿对齐', () 
   close(result.intervals[0].start * 1e9, -1.9458333333333333);
   close(result.intervals[0].end * 1e9, -1.0375);
   close(result.intervals[1].start * 1e9, 0.5916666666666667);
-  close(result.intervals[1].end * 1e9, 1.6541666666666667);
+  close(result.intervals[1].end * 1e9, 1.654166666666667);
   close(result.duration * 1e9, 1.9708333333333345);
 });
 
@@ -293,4 +293,8 @@ test('仪器 CSV 预设支持 Tektronix、Keysight、Rigol 与 Saleae Logic 格�
   assert.deepEqual(guessColumns(saleaeCsv.headers, 'saleae'), {
     time: 'Time [s]', signal: 'Channel 0', trigger: 'Channel 0', timeUnit: 's',
   });
+
+  // 通用预设不覆盖毫秒时间列自动识别，非通用预设则强制使用预设时间单位。
+  assert.equal(guessColumns(['Time (ms)', 'speed_rpm'], 'generic').timeUnit, 'ms');
+  assert.equal(guessColumns(['TIME', 'CH1'], 'tektronix-mdo').timeUnit, 's');
 });

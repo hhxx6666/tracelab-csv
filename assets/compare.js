@@ -12,7 +12,7 @@
       label: '通用 CSV（手动）',
       skipRows: 0,
       skipDataRows: 0,
-      timeUnit: 's',
+      timeUnit: null,
       signalUnit: '',
     }),
     'tektronix-mdo': Object.freeze({
@@ -137,7 +137,7 @@
     const signal = (preset?.signalPattern && headers.find(name => name !== time && preset.signalPattern.test(name)))
       ?? headers.find(name => name !== time && name !== trigger && /rpm|speed|value|signal|转速|信号/i.test(name))
       ?? headers.find(name => name !== time && name !== trigger) ?? headers.find(name => name !== time);
-    const timeUnit = preset?.timeUnit ?? (/(?:^|[\s(_\[])ms(?:$|[\s)\]])|毫秒/i.test(time) ? 'ms' : 's');
+    const timeUnit = (preset && preset.timeUnit) ? preset.timeUnit : (/(?:^|[\s(_\[])ms(?:$|[\s)\]])|毫秒/i.test(time) ? 'ms' : 's');
     const resolvedTrigger = trigger || (preset && preset.id !== 'generic' ? signal : '');
     return { time, signal, trigger: resolvedTrigger, timeUnit };
   }

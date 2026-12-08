@@ -34,7 +34,7 @@
     error.hidden = !message;
   }
 
-  function parseSource(side) {
+  function parseSource(side, forcePreset = false) {
     const source = model.sources[side];
     if (!source) return;
     const previous = source.csv?.headers;
@@ -45,8 +45,13 @@
     try {
       source.csv = parseCSV(source.text, source.skipRows, source.skipDataRows);
       const { headers } = source.csv;
-      if (!previous || headers.length !== previous.length || headers.some((header, index) => header !== previous[index])) {
+      const headersChanged = !previous || headers.length !== previous.length
+        || headers.some((header, index) => header !== previous[index]);
+      if (forcePreset || headersChanged) {
         source.columns = guessColumns(headers, presetId);
+      }
+      if (preset.timeUnit) {
+        source.columns.timeUnit = preset.timeUnit;
       }
       source.error = '';
     } catch (error) {
@@ -61,12 +66,15 @@
       get('skip-' + side).value = String(preset.skipRows);
       if (model.sources[side]) {
         model.sources[side].csv = null;
-        parseSource(side);
+        parseSource(side, true);
       }
     }
     if (preset.signalUnit) {
       get('signal-unit').value = preset.signalUnit;
       model.unitEdited = true;
+    } else {
+      model.unitEdited = false;
+      get('signal-unit').value = '';
     }
     showFiles();
     recalculate();
@@ -411,10 +419,12 @@
         '<p class="legend">' + (view === 'curves' ? '绿线 基准 A · 蓝线 新版 B' : '蓝线 新版 B − 基准 A · 红色虚线 容差边界') +
         ' · 红色区域 超差 · 黄色区域 采样缺口 · 灰色虚线 触发事件</p></section>';
     }).join('');
+    const presetId = get('preset')?.value || 'generic';
+    const preset = INSTRUMENT_PRESETS[presetId] ?? INSTRUMENT_PRESETS.generic;
     const inputs = ['a', 'b'].map(side => {
-      const { name, csv, columns, skipRows } = model.sources[side];
+      const { name, csv, columns, skipRows, skipDataRows = 0 } = model.sources[side];
       return '<dt>' + slotName(side) + '</dt><dd>' + html(name) + ' · ' + csv.records.length + ' 个采样点<br>' +
-        '跳过前置行 ' + skipRows + ' · 时间列 ' + html(columns.time) + ' (' + columns.timeUnit + ') · 信号列 ' + html(columns.signal) +
+        '跳过前置行 ' + skipRows + ' · 跳过数据行 ' + skipDataRows + ' · 时间列 ' + html(columns.time) + ' (' + columns.timeUnit + ') · 信号列 ' + html(columns.signal) +
         (model.event.edge === 'first' ? '' : ' · 触发列 ' + html(columns.trigger)) +
         ' · 原始触发时刻 ' + format(model.anchors[side], 4) + ' s</dd>';
     }).join('');
@@ -452,7 +462,7 @@ ${charts}
 <section><h2>采样缺口（${result.gaps.length}）</h2><p>两份记录的最大采样间隔为 A ${format(result.gapLimits.a * 1000, 3)} ms、B ${format(result.gapLimits.b * 1000, 3)} ms。以下时刻相对于触发事件。</p>
 <div class="table-container"><table><thead><tr><th>记录</th><th>缺口开始</th><th>缺口结束</th></tr></thead>
 <tbody>${gapRows}</tbody></table></div></section>
-<section><h2>对比参数</h2><dl>${inputs}
+<section><h2>对比参数</h2><dl><dt>仪器 CSV 预设</dt><dd>${html(preset.label)}（${html(preset.id)}）</dd>${inputs}
 <dt>触发事件</dt><dd>${html(event)}</dd><dt>重叠时段</dt><dd>${seconds(result.start)} 至 ${seconds(result.end)}（相对于触发事件）</dd></dl>
 <p>偏差 = 新版 B − 基准 A。仅在两侧都有采样支持的时段内做线性插值。超差区间边界为插值估计。RMSE 按可比较时长加权。</p></section></main></html>`;
     const url = URL.createObjectURL(new Blob([markup], { type: 'text/html;charset=utf-8' }));
