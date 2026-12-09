@@ -49,9 +49,9 @@
         || headers.some((header, index) => header !== previous[index]);
       if (forcePreset || headersChanged) {
         source.columns = guessColumns(headers, presetId);
-      }
-      if (preset.timeUnit) {
-        source.columns.timeUnit = preset.timeUnit;
+        if (preset.timeUnit) {
+          source.columns.timeUnit = preset.timeUnit;
+        }
       }
       source.error = '';
     } catch (error) {
