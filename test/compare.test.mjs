@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import { test } from 'node:test';
 
 const require = createRequire(import.meta.url);
-const { INSTRUMENT_PRESETS, parseCSV, guessColumns, detectPreset, prepare, compare, motorCSV } = require('../assets/compare.js');
+const { TIME_UNIT_SCALES, INSTRUMENT_PRESETS, parseCSV, guessColumns, detectPreset, prepare, compare, motorCSV } = require('../assets/compare.js');
 
 const close = (actual, expected, epsilon = 1e-9) =>
   assert.ok(Math.abs(actual - expected) <= epsilon, `${actual} 与 ${expected} 的差超过 ${epsilon}`);
@@ -294,7 +294,27 @@ test('仪器 CSV 预设支持 Tektronix、Keysight、Rigol 与 Saleae Logic 格�
     time: 'Time [s]', signal: 'Channel 0', trigger: 'Channel 0', timeUnit: 's',
   });
 
-  // 通用预设不覆盖毫秒时间列自动识别，非通用预设则强制使用预设时间单位。
+  // 通用预设不覆盖毫秒/微秒/纳秒时间列自动识别，非通用预设则强制使用预设时间单位。
   assert.equal(guessColumns(['Time (ms)', 'speed_rpm'], 'generic').timeUnit, 'ms');
+  assert.equal(guessColumns(['Time (us)', 'vout'], 'generic').timeUnit, 'us');
+  assert.equal(guessColumns(['Time (μs)', 'vout'], 'generic').timeUnit, 'us');
+  assert.equal(guessColumns(['Time (ns)', 'ch1'], 'generic').timeUnit, 'ns');
   assert.equal(guessColumns(['TIME', 'CH1'], 'tektronix-mdo').timeUnit, 's');
+  for (const preset of Object.values(INSTRUMENT_PRESETS)) {
+    assert.ok(preset.label && preset.labelEn, `Preset ${preset.id} must provide ZH and EN labels`);
+  }
+});
+
+test('支持 s / ms / us / ns 时间单位换算与跨单位触发对齐', () => {
+  assert.deepEqual(Object.keys(TIME_UNIT_SCALES), ['s', 'ms', 'us', 'ns']);
+  const usCsv = parseCSV('time_us,trig,v\n0,0,0\n1000,1,2\n2000,1,4\n');
+  const nsCsv = parseCSV('time_ns,trig,v\n0,0,0\n1000000,1,2\n2000000,1,4\n');
+  const fromUs = prepare(usCsv, { time: 'time_us', signal: 'v', trigger: 'trig', timeUnit: 'us' }, event());
+  const fromNs = prepare(nsCsv, { time: 'time_ns', signal: 'v', trigger: 'trig', timeUnit: 'ns' }, event());
+  close(fromUs.triggerTime, 0.0005, 1e-12);
+  close(fromNs.triggerTime, 0.0005, 1e-12);
+  const diff = compare(fromUs, fromNs, 0.01);
+  assert.equal(diff.intervals.length, 0);
+  close(diff.comparableDuration, 0.002, 1e-12);
+  assert.throws(() => prepare(usCsv, { time: 'time_us', signal: 'v', trigger: 'trig', timeUnit: 'ps' }, event()), /不支持的时间单位/);
 });

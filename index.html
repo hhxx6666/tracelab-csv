@@ -38,7 +38,8 @@
         <span>TraceLab<span class="brand-period">.</span></span>
       </a>
       <div class="header-actions">
-        <button class="help-button" id="open-guide" type="button"><svg class="icon"><use href="#i-book"></use></svg>使用指南</button>
+        <button class="help-button lang-toggle" id="lang-toggle" type="button" aria-label="Switch language">EN</button>
+        <button class="help-button" id="open-guide" type="button"><svg class="icon"><use href="#i-book"></use></svg><span data-i18n="guideButton">使用指南</span></button>
         <a class="help-button github-link" href="https://github.com/hhxx6666/tracelab-csv" target="_blank" rel="noopener noreferrer">GitHub<svg class="icon"><use href="#i-external"></use></svg></a>
       </div>
     </div>
@@ -47,35 +48,36 @@
   <main class="shell">
     <section class="intro" aria-labelledby="page-title">
       <div>
-        <div class="eyebrow"><span></span> CSV 实验分析</div>
-        <h1 id="page-title">实验数据对比器</h1>
-        <p>将两次实验对齐到同一触发事件，定位超差区间，导出独立 HTML 报告。</p>
+        <div class="eyebrow"><span></span> <em data-i18n="eyebrow">CSV 实验分析</em></div>
+        <h1 id="page-title" data-i18n="pageTitle">实验数据对比器</h1>
+        <p data-i18n="pageSubtitle">将两次实验对齐到同一触发事件，定位超差区间，导出独立 HTML 报告。</p>
       </div>
       <div class="intro-actions">
-        <button id="load-demo" class="button secondary" type="button"><svg class="icon"><use href="#i-play"></use></svg>载入电机样例</button>
-        <button id="export" class="button primary" type="button"><svg class="icon"><use href="#i-download"></use></svg>导出 HTML 报告</button>
+        <button id="load-demo" class="button secondary" type="button"><svg class="icon"><use href="#i-play"></use></svg><span data-i18n="loadMotor">载入电机样例</span></button>
+        <button id="load-tektronix" class="button secondary" type="button"><svg class="icon"><use href="#i-wave"></use></svg><span data-i18n="loadTektronix">载入 Tektronix 实测样例</span></button>
+        <button id="export" class="button primary" type="button"><svg class="icon"><use href="#i-download"></use></svg><span data-i18n="exportButton">导出 HTML 报告</span></button>
       </div>
     </section>
 
     <div id="status" class="sr-only" role="status"></div>
     <div id="error" class="error-banner" role="alert" hidden></div>
-    <section class="metrics" aria-label="对比摘要">
+    <section class="metrics" aria-label="对比摘要" data-i18n-aria="metricsAria">
       <article class="metric card">
         <span class="metric-icon rose"><svg class="icon"><use id="result-icon" href="#i-alert"></use></svg></span>
-        <div><h2>对比结论</h2><div id="result-stat" class="metric-value result">—</div></div>
+        <div><h2 data-i18n="metricResult">对比结论</h2><div id="result-stat" class="metric-value result">—</div></div>
         <span id="result-count" class="metric-caption"></span>
       </article>
       <article class="metric card">
         <span class="metric-icon blue"><svg class="icon"><use href="#i-trend"></use></svg></span>
-        <div><h2>最大偏差</h2><div class="metric-value"><span id="peak-stat">—</span> <span class="unit signal-unit">rpm</span></div></div>
+        <div><h2 data-i18n="metricPeak">最大偏差</h2><div class="metric-value"><span id="peak-stat">—</span> <span class="unit signal-unit">rpm</span></div></div>
       </article>
       <article class="metric card">
         <span class="metric-icon amber"><svg class="icon"><use href="#i-clock"></use></svg></span>
-        <div><h2>累计超差</h2><div class="metric-value"><span id="duration-stat">—</span> <span class="unit">s</span></div></div>
+        <div><h2 data-i18n="metricDuration">累计超差</h2><div class="metric-value"><span id="duration-stat">—</span> <span class="unit">s</span></div></div>
       </article>
       <article class="metric card">
         <span class="metric-icon violet"><svg class="icon"><use href="#i-target"></use></svg></span>
-        <div><h2>允许偏差</h2><div class="metric-value"><span id="tolerance-stat">—</span> <span class="unit signal-unit">rpm</span></div></div>
+        <div><h2 data-i18n="metricTolerance">允许偏差</h2><div class="metric-value"><span id="tolerance-stat">—</span> <span class="unit signal-unit">rpm</span></div></div>
       </article>
     </section>
 
@@ -86,14 +88,14 @@
             <div class="chart-heading"><h2 id="chart-title">电机启动响应</h2><span id="demo-badge" class="demo-badge">内置样例</span></div>
             <p id="chart-description">对齐到启动指令的上升沿 · t = 0</p>
           </div>
-          <div class="chart-switch" role="group" aria-label="图表视图">
-            <button type="button" id="curves-tab" aria-pressed="true">对齐曲线</button>
-            <button type="button" id="delta-tab" aria-pressed="false">偏差曲线</button>
+          <div class="chart-switch" role="group" aria-label="图表视图" data-i18n-aria="chartViewAria">
+            <button type="button" id="curves-tab" aria-pressed="true" data-i18n="curvesTab">对齐曲线</button>
+            <button type="button" id="delta-tab" aria-pressed="false" data-i18n="deltaTab">偏差曲线</button>
           </div>
         </div>
         <div class="chart-stage" id="chart-stage">
           <canvas id="chart" tabindex="0" role="img" aria-label="对齐信号曲线。按左右方向键逐点查看。"></canvas>
-          <div id="chart-empty" class="chart-empty" hidden>导入两份 CSV 并完成触发设置后，曲线会显示在这里。</div>
+          <div id="chart-empty" class="chart-empty" hidden data-i18n="chartEmpty">导入两份 CSV 并完成触发设置后，曲线会显示在这里。</div>
           <div id="chart-tip" class="chart-tip" hidden></div>
         </div>
         <div class="chart-footer">
@@ -103,41 +105,45 @@
             <span><i class="legend-area"></i>超差区间</span>
             <span><i class="legend-line trigger"></i>触发事件</span>
           </div>
-          <span class="chart-hint">悬停查看采样值</span>
+          <span class="chart-hint" data-i18n="chartHint">悬停查看采样值</span>
         </div>
       </section>
 
       <aside class="settings card" aria-labelledby="settings-title">
-        <div class="settings-title"><svg class="icon"><use href="#i-settings"></use></svg><h2 id="settings-title">对比设置</h2></div>
+        <div class="settings-title"><svg class="icon"><use href="#i-settings"></use></svg><h2 id="settings-title" data-i18n="settingsTitle">对比设置</h2></div>
         <div class="file-controls">
-          <div class="section-label">数据文件 <span>拖入或点击替换</span></div>
+          <div class="section-label"><em data-i18n="dataFilesLabel">数据文件</em> <span data-i18n="dropHint">拖入或点击替换</span></div>
           <input id="input-a" type="file" accept=".csv,text/csv,text/tab-separated-values" hidden>
           <input id="input-b" type="file" accept=".csv,text/csv,text/tab-separated-values" hidden>
-          <button id="drop-a" class="file-drop" type="button" aria-label="导入基准 A CSV">
+          <button id="drop-a" class="file-drop" type="button" aria-label="导入基准 A CSV" data-i18n-aria="dropAAria">
             <span class="file-tag tag-a">A</span>
             <span class="file-info"><strong id="name-a">导入基准 CSV</strong><small id="meta-a">基准数据</small></span>
             <svg class="icon file-upload"><use href="#i-upload"></use></svg>
           </button>
-          <button id="drop-b" class="file-drop" type="button" aria-label="导入新版 B CSV">
+          <button id="drop-b" class="file-drop" type="button" aria-label="导入新版 B CSV" data-i18n-aria="dropBAria">
             <span class="file-tag tag-b">B</span>
             <span class="file-info"><strong id="name-b">导入新版 CSV</strong><small id="meta-b">对比数据</small></span>
             <svg class="icon file-upload"><use href="#i-upload"></use></svg>
           </button>
         </div>
         <div class="comparison-controls">
-          <label class="field"><span>触发事件</span>
-            <select id="edge"><option value="rising">上升沿</option><option value="falling">下降沿</option><option value="first">首个采样点</option></select>
+          <label class="field"><span data-i18n="triggerEventLabel">触发事件</span>
+            <select id="edge">
+              <option value="rising" data-i18n="edgeRising">上升沿</option>
+              <option value="falling" data-i18n="edgeFalling">下降沿</option>
+              <option value="first" data-i18n="edgeFirst">首个采样点</option>
+            </select>
           </label>
-          <label class="field"><span>绝对容差</span>
+          <label class="field"><span data-i18n="toleranceLabel">绝对容差</span>
             <span class="number-wrap"><input id="tolerance" type="number" min="0" step="any" value="50" inputmode="decimal"><span id="tolerance-unit">rpm</span></span>
           </label>
-          <label class="field"><span>最大采样间隔（ms）</span>
-            <input id="max-gap" type="number" min="0" step="any" placeholder="自动（各自中位间隔 × 5）" inputmode="decimal">
+          <label class="field"><span data-i18n="maxGapLabel">最大采样间隔（ms）</span>
+            <input id="max-gap" type="number" min="0" step="any" placeholder="自动（各自中位间隔 × 5）" data-i18n-placeholder="maxGapPlaceholder" inputmode="decimal">
           </label>
           <details id="advanced" class="advanced">
-            <summary>列映射与触发参数<svg class="icon"><use href="#i-chevron"></use></svg></summary>
+            <summary><span data-i18n="advancedSummary">列映射与触发参数</span><svg class="icon"><use href="#i-chevron"></use></svg></summary>
             <div class="advanced-fields">
-              <label class="field"><span>仪器 CSV 预设</span>
+              <label class="field"><span data-i18n="presetLabel">仪器 CSV 预设</span>
                 <select id="preset">
                   <option value="generic">通用 CSV（手动）</option>
                   <option value="tektronix-mdo">Tektronix MDO/MSO（跳过 4 行元数据）</option>
@@ -147,53 +153,57 @@
                 </select>
               </label>
               <div id="trigger-parameters" class="field-pair">
-                <label class="field"><span>触发阈值</span><input id="threshold" type="number" step="any" value="0.5" inputmode="decimal"></label>
-                <label class="field"><span>触发次数（第几次）</span><input id="occurrence" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
+                <label class="field"><span data-i18n="thresholdLabel">触发阈值</span><input id="threshold" type="number" step="any" value="0.5" inputmode="decimal"></label>
+                <label class="field"><span data-i18n="occurrenceLabel">触发次数（第几次）</span><input id="occurrence" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
               </div>
               <div class="field-pair">
-                <label class="field"><span>基准 A 跳过前置行</span><input id="skip-a" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
-                <label class="field"><span>新版 B 跳过前置行</span><input id="skip-b" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+                <label class="field"><span data-i18n="skipALabel">基准 A 跳过前置行</span><input id="skip-a" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+                <label class="field"><span data-i18n="skipBLabel">新版 B 跳过前置行</span><input id="skip-b" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
               </div>
               <div class="field-pair">
-                <fieldset id="mapping-a"><legend>基准 A</legend></fieldset>
-                <fieldset id="mapping-b"><legend>新版 B</legend></fieldset>
+                <label class="field"><span data-i18n="skipDataALabel">基准 A 跳过数据行</span><input id="skip-data-a" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
+                <label class="field"><span data-i18n="skipDataBLabel">新版 B 跳过数据行</span><input id="skip-data-b" type="number" min="0" step="1" value="0" inputmode="numeric"></label>
               </div>
-              <label class="field"><span>信号单位</span><input id="signal-unit" type="text" maxlength="18" placeholder="如 rpm、V、°C"></label>
+              <div class="field-pair">
+                <fieldset id="mapping-a"><legend data-i18n="slotA">基准 A</legend></fieldset>
+                <fieldset id="mapping-b"><legend data-i18n="slotB">新版 B</legend></fieldset>
+              </div>
+              <label class="field"><span data-i18n="signalUnitLabel">信号单位</span><input id="signal-unit" type="text" maxlength="18" placeholder="如 rpm、V、°C" data-i18n-placeholder="signalUnitPlaceholder"></label>
             </div>
           </details>
         </div>
         <div id="anchor-details" class="anchor-details" hidden>
-          <div class="section-label">原始触发时刻</div>
+          <div class="section-label" data-i18n="anchorTitle">原始触发时刻</div>
           <div><span><i class="baseline">A</i><strong id="anchor-a"></strong></span><span><i class="candidate">B</i><strong id="anchor-b"></strong></span></div>
         </div>
-        <div class="privacy-note"><svg class="icon"><use href="#i-shield"></use></svg>数据只在当前浏览器中处理</div>
+        <div class="privacy-note"><svg class="icon"><use href="#i-shield"></use></svg><span data-i18n="privacyNote">数据只在当前浏览器中处理</span></div>
       </aside>
     </div>
 
     <section class="interval-card card" aria-labelledby="interval-title">
       <div class="interval-header">
-        <div><svg class="icon"><use href="#i-list"></use></svg><h2 id="interval-title">超差区间</h2><span id="interval-count" class="interval-count">—</span></div>
-        <p>时间相对于触发事件，偏差 = 新版 B − 基准 A</p>
+        <div><svg class="icon"><use href="#i-list"></use></svg><h2 id="interval-title" data-i18n="intervalTitle">超差区间</h2><span id="interval-count" class="interval-count">—</span></div>
+        <p data-i18n="intervalSubtitle">时间相对于触发事件，偏差 = 新版 B − 基准 A</p>
       </div>
       <div class="table-scroll">
         <table class="interval-table">
-          <thead><tr><th scope="col">开始</th><th scope="col">结束</th><th scope="col">持续时间</th><th scope="col">区间峰值偏差</th><th scope="col">偏差方向</th></tr></thead>
+          <thead><tr><th scope="col" data-i18n="colStart">开始</th><th scope="col" data-i18n="colEnd">结束</th><th scope="col" data-i18n="colDuration">持续时间</th><th scope="col" data-i18n="colPeak">区间峰值偏差</th><th scope="col" data-i18n="colDirection">偏差方向</th></tr></thead>
           <tbody id="intervals"></tbody>
         </table>
       </div>
     </section>
-    <footer class="site-footer"><span>TraceLab</span><a href="https://hhxx6666.github.io/railtrace/" target="_blank" rel="noopener noreferrer">RailTrace 在线报告预览</a><a href="./LICENSE" target="_blank">MIT 开源许可</a></footer>
+    <footer class="site-footer"><span>TraceLab</span><a href="https://hhxx6666.github.io/railtrace/" target="_blank" rel="noopener noreferrer" data-i18n="railtraceLink">RailTrace 在线报告预览</a><a href="./LICENSE" target="_blank" data-i18n="licenseLink">MIT 开源许可</a></footer>
   </main>
 
   <dialog id="guide" aria-labelledby="guide-title">
-    <div class="guide-header"><h2 id="guide-title">使用指南</h2><form method="dialog"><button class="icon-button" aria-label="关闭"><svg class="icon"><use href="#i-close"></use></svg></button></form></div>
+    <div class="guide-header"><h2 id="guide-title" data-i18n="guideTitle">使用指南</h2><form method="dialog"><button class="icon-button" aria-label="关闭" data-i18n-aria="closeAria"><svg class="icon"><use href="#i-close"></use></svg></button></form></div>
     <ol>
-      <li><strong>试用电机样例。</strong> 用启动指令的第一次上升沿对齐两次记录。新版转速在启动后短时过冲，红色标出超过 ±50 rpm 的时段。</li>
-      <li><strong>拖入自己的 CSV。</strong> 分别拖到 A 和 B，也可以一次拖入两个文件。CSV 使用 UTF-8。若列名前有设备元数据，在「列映射与触发参数」中分别填写 A 和 B 要跳过的行数。时间必须严格递增，支持秒和毫秒。导入后填入绝对容差。</li>
-      <li><strong>选择同一个事件。</strong> 展开「列映射与触发参数」，为两份文件选好时间、触发和测量信号列，再设置阈值和触发次数。没有触发列时，可选择从首个采样点对齐。</li>
-      <li><strong>查看并导出。</strong> 绝对偏差大于容差时标红。点击「导出 HTML 报告」下载图表、参数和区间表，文件可离线打开。</li>
+      <li data-i18n="guideStep1"><strong>试用内置样例。</strong> 点击「载入电机样例」或「载入 Tektronix 实测样例」，立即体验触发对齐、超差区间标注与离线报告导出。</li>
+      <li data-i18n="guideStep2"><strong>拖入自己的 CSV。</strong> 拖入 Tektronix / Keysight / Rigol / Saleae CSV 时会自动识别仪器预设并填入前置行与单位行设置；也可在「列映射与触发参数」中手动调整。时间单位支持 s、ms、us 和 ns。</li>
+      <li data-i18n="guideStep3"><strong>选择同一个事件。</strong> 展开「列映射与触发参数」，为两份文件选好时间、触发和测量信号列，再设置阈值和触发次数。没有触发列时，可选择从首个采样点对齐。</li>
+      <li data-i18n="guideStep4"><strong>查看并导出。</strong> 绝对偏差大于容差时标红。点击「导出 HTML 报告」下载图表、参数和区间表，文件可离线打开。</li>
     </ol>
-    <div class="guide-links"><a href="./samples/motor-baseline.csv" download>下载基准 CSV</a><a href="./samples/motor-v2.csv" download>下载新版 CSV</a></div>
+    <div class="guide-links"><a href="./samples/motor-baseline.csv" download data-i18n="downloadBaseline">下载基准 CSV</a><a href="./samples/motor-v2.csv" download data-i18n="downloadCandidate">下载新版 CSV</a></div>
   </dialog>
 </body>
 </html>

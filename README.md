@@ -8,7 +8,7 @@ Drop in two CSVs, align both runs on the same trigger event, find the intervals 
 
 ## 30-second demo
 
-1. Click **Load motor sample**. The baseline run crosses the start command threshold at **1.2125 s** and the candidate run at **1.860 s**. The chart shifts both starts to **t = 0**.
+1. Click **Load motor sample** (or **Load Tektronix sample** to inspect the measured MDO3024 rising-edge captures directly in your browser). Use the **EN / 中文** button in the top bar to switch UI and exported report language at any time (or append `?lang=en`). In the motor sample, the baseline run crosses the start command threshold at **1.2125 s** and the candidate run at **1.860 s**. The chart shifts both starts to **t = 0**.
 2. Keep the absolute tolerance at **±50 rpm**. The candidate overshoots briefly after the start, and roughly **0.583–1.366 s** turns red. The interval lasts **0.782 s** with a peak deviation of about **+167.0 rpm**.
 3. Click **Export HTML report** to download a report containing both charts, the out-of-tolerance intervals and the input parameters. Copy the file to another machine and it still opens.
 4. To walk the real import flow, drag [baseline sample CSV](samples/motor-baseline.csv) and [candidate sample CSV](samples/motor-v2.csv) onto A and B, enter **50** as the tolerance, then swap in your own recordings.
@@ -29,9 +29,9 @@ time_s,start_cmd,speed_rpm
 0.075,1,284
 ```
 
-- The two files may use different column names and may each be in seconds or milliseconds. The time column must increase strictly and the selected columns must hold finite numbers. Both signals should share the same unit. Each file is limited to 10 MiB.
-- Built-in **Instrument CSV presets** under **Column mapping and trigger** cover Tektronix MDO/MSO (skips 4 metadata rows), Keysight/Agilent InfiniiVision (skips the units row), Rigol DS/MSO (skips the units row), and Saleae Logic 2 (`Time [s]`).
-- If a device writes metadata before the header, set the number of physical preamble lines to skip for A and B independently under **Column mapping and trigger**. The default is zero. You can change this setting after import without selecting the file again. The HTML report records the skip count for each input.
+- The two files may use different column names and may each be in **seconds (`s`), milliseconds (`ms`), microseconds (`us`), or nanoseconds (`ns`)**. The time column must increase strictly and the selected columns must hold finite numbers. Both signals should share the same unit. Each file is limited to 10 MiB.
+- Dropping a **Tektronix MDO/MSO**, **Keysight/Agilent InfiniiVision**, **Rigol DS/MSO**, or **Saleae Logic 2** CSV automatically detects the instrument preset and fills its preamble/units row skips and signal unit. You can also switch presets manually under **Column mapping and trigger**.
+- If a device writes metadata before the header or a units row immediately after it, set the **preamble rows to skip** (`skipRows`) and **data rows to skip** (`skipDataRows`) for A and B independently under **Column mapping and trigger**. Both default to zero and are recorded in the exported HTML report.
 - Pick the time, trigger and signal columns for each file under **Column mapping and trigger**. A rising edge goes from below the threshold to the threshold or above; a falling edge is the reverse. The trigger time is resolved by linear interpolation. You can choose the n-th crossing, or align on the **first sample** instead.
 - An interval longer than **Maximum sample interval (ms)** is a gap. By default, the threshold is five times the median interval of each file, using the smaller middle interval for an even count. Set it explicitly for sparse or deliberately irregular recordings. Alignment stops with an error if the selected observed trigger crossing lies in a gap.
 - The curves break in any gap within the overlap. The report lists each recording's gaps and the total comparable time, counting overlapping gaps once. Deviation is **candidate B − baseline A**. Tolerance crossings are estimated by linear interpolation only where both recordings have support. Small times can appear in scientific notation.

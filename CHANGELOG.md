@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Bilingual interface and report: the top bar toggles ZH/EN (or append `?lang=en`), and every label, axis title, unit, gap table and chart legend in the exported offline HTML follows the selected language.
+- Load the measured Tektronix MDO3024 rising-edge pair with one click, with the preset, preamble skip, signal unit and 2.5 V rising-edge trigger already filled in.
+- Dropping CSVs now detects the instrument preset (Tektronix MDO/MSO, Keysight/Agilent InfiniiVision, Rigol DS/MSO, Saleae Logic 2) and applies its preamble and data-row skips — but only when every dropped file resolves to the same preset, so mixed drops cannot silently overwrite the mapping.
+
 ## 0.3.0
 
 - Add built-in hardware instrument CSV presets (Tektronix MDO/MSO, Keysight/Agilent InfiniiVision, Rigol DS/MSO, Saleae Logic 2) with `skipDataRows`, preset `timeUnit` application, automatic unit reset when switching back to generic CSV, and preset/data-row recording in exported offline HTML reports.

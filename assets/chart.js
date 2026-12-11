@@ -33,7 +33,14 @@
   }
 
   function draw(canvas, result, options) {
-    const { width, height, ratio = 1, view = 'curves', unit = '', cursor } = options;
+    const { width, height, ratio = 1, view = 'curves', unit = '', cursor, labels = {} } = options;
+    const text = {
+      yDelta: labels.yDelta ?? '偏差',
+      yValue: labels.yValue ?? '测量值',
+      xAxis: labels.xAxis ?? '相对触发时间 (s)',
+      triggerZero: labels.triggerZero ?? '触发 · 0 s',
+      peakPrefix: labels.peakPrefix ?? '峰值偏差 ',
+    };
     const scaledWidth = Math.max(1, Math.round(width * ratio));
     const scaledHeight = Math.max(1, Math.round(height * ratio));
     if (canvas.width !== scaledWidth) canvas.width = scaledWidth;
@@ -139,16 +146,17 @@
     line(left, bottom, right, bottom, color.axis);
     ctx.font = '11px ' + bodyFont;
     ctx.textAlign = 'left';
-    ctx.fillText(unit ? (isDelta ? '偏差' : '测量值') + ' (' + unit + ')' : (isDelta ? '偏差' : '测量值'), left, 13, right - left);
+    const yName = isDelta ? text.yDelta : text.yValue;
+    ctx.fillText(unit ? yName + ' (' + unit + ')' : yName, left, 13, right - left);
     ctx.textAlign = 'center';
-    ctx.fillText('相对触发时间 (s)', (left + right) / 2, height - 11);
+    ctx.fillText(text.xAxis, (left + right) / 2, height - 11);
 
     if (start <= 0 && end >= 0) {
       const px = x(0);
       line(px, top, px, bottom, '#8495ab', 1.3, [4, 4]);
       if (px + 50 < right && !small) {
         ctx.textAlign = 'left';
-        ctx.fillText('触发 · 0 s', px + 7, top + 12);
+        ctx.fillText(text.triggerZero, px + 7, top + 12);
       }
     }
     if (isDelta) {
@@ -173,7 +181,7 @@
         const px = x(peak.t);
         const py = y(isDelta ? peak.delta : peak.b);
         circle(px, py, 4, '#fff', color.red);
-        const label = (small ? '' : '峰值偏差 ') + signed(peak.delta, 1) + (unit ? ' ' + unit : '');
+        const label = (small ? '' : text.peakPrefix) + signed(peak.delta, 1) + (unit ? ' ' + unit : '');
         ctx.font = '600 11px ' + bodyFont;
         const box = Math.min(right - left, ctx.measureText(label).width + 17);
         const boxX = Math.min(right - box, Math.max(left, px + 13));

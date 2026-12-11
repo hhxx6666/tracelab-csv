@@ -6,10 +6,18 @@
 })(globalThis, function () {
   'use strict';
 
+  const TIME_UNIT_SCALES = Object.freeze({
+    s: 1,
+    ms: 1e-3,
+    us: 1e-6,
+    ns: 1e-9,
+  });
+
   const INSTRUMENT_PRESETS = Object.freeze({
     generic: Object.freeze({
       id: 'generic',
       label: '通用 CSV（手动）',
+      labelEn: 'Generic CSV (manual)',
       skipRows: 0,
       skipDataRows: 0,
       timeUnit: null,
@@ -18,6 +26,7 @@
     'tektronix-mdo': Object.freeze({
       id: 'tektronix-mdo',
       label: 'Tektronix MDO/MSO（跳过 4 行元数据）',
+      labelEn: 'Tektronix MDO/MSO (skip 4 preamble rows)',
       skipRows: 4,
       skipDataRows: 0,
       timeUnit: 's',
@@ -28,6 +37,7 @@
     keysight: Object.freeze({
       id: 'keysight',
       label: 'Keysight / Agilent InfiniiVision（跳过单位行）',
+      labelEn: 'Keysight / Agilent InfiniiVision (skip units row)',
       skipRows: 0,
       skipDataRows: 1,
       timeUnit: 's',
@@ -38,6 +48,7 @@
     rigol: Object.freeze({
       id: 'rigol',
       label: 'Rigol DS/MSO（跳过单位行）',
+      labelEn: 'Rigol DS/MSO (skip units row)',
       skipRows: 0,
       skipDataRows: 1,
       timeUnit: 's',
@@ -48,6 +59,7 @@
     saleae: Object.freeze({
       id: 'saleae',
       label: 'Saleae Logic 2 CSV（Time [s]）',
+      labelEn: 'Saleae Logic 2 CSV (Time [s])',
       skipRows: 0,
       skipDataRows: 0,
       timeUnit: 's',
@@ -137,7 +149,11 @@
     const signal = (preset?.signalPattern && headers.find(name => name !== time && preset.signalPattern.test(name)))
       ?? headers.find(name => name !== time && name !== trigger && /rpm|speed|value|signal|转速|信号/i.test(name))
       ?? headers.find(name => name !== time && name !== trigger) ?? headers.find(name => name !== time);
-    const timeUnit = (preset && preset.timeUnit) ? preset.timeUnit : (/(?:^|[\s(_\[])ms(?:$|[\s)\]])|毫秒/i.test(time) ? 'ms' : 's');
+    const inferredUnit = /(?:^|[\s(_\[])ns(?:$|[\s)\]])|纳秒/i.test(time) ? 'ns'
+      : /(?:^|[\s(_\[])(?:us|µs|μs)(?:$|[\s)\]])|微秒/i.test(time) ? 'us'
+      : /(?:^|[\s(_\[])ms(?:$|[\s)\]])|毫秒/i.test(time) ? 'ms'
+      : 's';
+    const timeUnit = (preset && preset.timeUnit) ? preset.timeUnit : inferredUnit;
     const resolvedTrigger = trigger || (preset && preset.id !== 'generic' ? signal : '');
     return { time, signal, trigger: resolvedTrigger, timeUnit };
   }
@@ -176,7 +192,8 @@
     let triggerIndex;
     let found = 0;
     let previousTrigger;
-    const scale = columns.timeUnit === 'ms' ? 0.001 : 1;
+    const scale = TIME_UNIT_SCALES[columns.timeUnit ?? 's'];
+    if (!scale) throw new Error('不支持的时间单位，请选择 s、ms、us 或 ns。');
     for (const [index, row] of csv.records.entries()) {
       const t = numeric(row[indices[0]]) * scale;
       const y = numeric(row[indices[1]]);
@@ -346,5 +363,5 @@
     return lines.join('\n') + '\n';
   }
 
-  return { INSTRUMENT_PRESETS, parseCSV, guessColumns, detectPreset, prepare, compare, motorCSV };
+  return { TIME_UNIT_SCALES, INSTRUMENT_PRESETS, parseCSV, guessColumns, detectPreset, prepare, compare, motorCSV };
 });
