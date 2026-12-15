@@ -327,6 +327,7 @@
   };
 
   const tr = () => I18N[model.lang];
+  const formatError = err => (model.lang === 'en' && err?.messageEn) ? err.messageEn : (err?.message || String(err));
   const presetLabel = preset => model.lang === 'en' ? preset.labelEn : preset.label;
   const slotName = side => side === 'a' ? tr().slotA : tr().slotB;
   const unit = () => get('signal-unit').value.trim();
@@ -369,13 +370,22 @@
     }
     try { localStorage.setItem('tracelab-lang', model.lang); } catch {}
     showFiles();
+    refreshError();
     render();
   }
 
-  function setError(message = '') {
+  let errorRenderer = null;
+
+  function refreshError() {
     const error = get('error');
+    const message = typeof errorRenderer === 'function' ? errorRenderer() : (errorRenderer || '');
     error.textContent = message;
     error.hidden = !message;
+  }
+
+  function setError(messageOrRenderer = '') {
+    errorRenderer = messageOrRenderer || null;
+    refreshError();
   }
 
   function parseSource(side, forcePreset = false) {
@@ -398,10 +408,10 @@
           source.columns.timeUnit = preset.timeUnit;
         }
       }
-      source.error = '';
+      source.error = null;
     } catch (error) {
       source.csv = null;
-      source.error = error.message;
+      source.error = error;
     }
   }
 
@@ -484,7 +494,9 @@
     const threshold = get('threshold').valueAsNumber;
     const occurrence = get('occurrence').valueAsNumber;
     if (edge !== 'first' && (!Number.isFinite(threshold) || !Number.isSafeInteger(occurrence) || occurrence < 1)) {
-      throw new Error(tr().errTriggerParams);
+      const err = new Error(I18N.zh.errTriggerParams);
+      err.messageEn = I18N.en.errTriggerParams;
+      throw err;
     }
     return { edge, threshold, occurrence };
   }
@@ -512,10 +524,9 @@
       const rpm = [a, b].every(source => /rpm/i.test(source?.columns?.signal ?? ''));
       get('signal-unit').value = rpm ? 'rpm' : '';
     }
-    const parseErrors = ['a', 'b'].filter(side => model.sources[side]?.error)
-      .map(side => slotName(side) + ' · ' + model.sources[side].error);
-    if (parseErrors.length) {
-      setError(parseErrors.join(' / '));
+    const parseSides = ['a', 'b'].filter(side => model.sources[side]?.error);
+    if (parseSides.length) {
+      setError(() => parseSides.map(side => slotName(side) + ' · ' + formatError(model.sources[side].error)).join(' / '));
     } else if (a && b) {
       try {
         const event = eventSettings();
@@ -528,7 +539,9 @@
           try {
             series[side] = prepare(source.csv, source.columns, event, maximum);
           } catch (error) {
-            throw new Error(slotName(side) + ' · ' + error.message);
+            const wrapped = new Error(slotName(side) + ' · ' + error.message);
+            wrapped._render = () => slotName(side) + ' · ' + formatError(error);
+            throw wrapped;
           }
         }
         const tolerance = get('tolerance').valueAsNumber;
@@ -536,7 +549,7 @@
         model.result.gapLimits = { a: series.a.maxSampleGap, b: series.b.maxSampleGap };
         model.anchors = { a: series.a.triggerTime, b: series.b.triggerTime };
       } catch (error) {
-        setError(error.message);
+        setError(() => (typeof error._render === 'function' ? error._render() : formatError(error)));
       }
     }
     render();
@@ -602,7 +615,7 @@
       recalculate();
       announce(tr().announcedTek);
     } catch {
-      if (epoch === importEpoch) setError(tr().errTekFetch);
+      if (epoch === importEpoch) setError(() => tr().errTekFetch);
     }
   }
 
@@ -751,12 +764,20 @@
   }
 
   async function openFile(file) {
-    if (file.size > maxFileSize) throw new Error(tr().errFileSize(file.name));
+    if (file.size > maxFileSize) {
+      const err = new Error(I18N.zh.errFileSize(file.name));
+      err.messageEn = I18N.en.errFileSize(file.name);
+      throw err;
+    }
     try {
       const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
       return { name: file.name, text };
     } catch (error) {
-      if (error instanceof TypeError) throw new Error(tr().errUtf8(file.name));
+      if (error instanceof TypeError) {
+        const err = new Error(I18N.zh.errUtf8(file.name));
+        err.messageEn = I18N.en.errUtf8(file.name);
+        throw err;
+      }
       throw new Error(file.name + ' · ' + error.message);
     }
   }
@@ -764,7 +785,7 @@
   function queueImport(files, side) {
     if (!files.length) return;
     if (files.length > 2) {
-      setError(tr().errMaxTwoFiles);
+      setError(() => tr().errMaxTwoFiles);
       return;
     }
     const epoch = importEpoch;
@@ -819,7 +840,7 @@
           : detected ? dict.announcedDetected(presetLabel(INSTRUMENT_PRESETS[detected]), sources.length)
           : sources.length === 2 ? dict.announcedLoadedTwo : dict.announcedLoadedOne(sources[0].name));
       } catch (error) {
-        if (epoch === importEpoch) setError(error.message);
+        if (epoch === importEpoch) setError(() => formatError(error));
       }
     });
   }

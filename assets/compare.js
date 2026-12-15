@@ -69,16 +69,29 @@
     }),
   });
 
+  function traceError(code, zh, en) {
+    const error = new Error(zh);
+    error.code = code;
+    error.messageEn = en;
+    return error;
+  }
+
   function parseCSV(source, skipRows = 0, skipDataRows = 0) {
-    if (!Number.isSafeInteger(skipRows) || skipRows < 0) throw new Error('跳过的前置行数须为非负整数。');
-    if (!Number.isSafeInteger(skipDataRows) || skipDataRows < 0) throw new Error('跳过的数据行数须为非负整数。');
+    if (!Number.isSafeInteger(skipRows) || skipRows < 0) {
+      throw traceError('INVALID_SKIP_ROWS', '跳过的前置行数须为非负整数。', 'Preamble rows to skip must be a non-negative integer.');
+    }
+    if (!Number.isSafeInteger(skipDataRows) || skipDataRows < 0) {
+      throw traceError('INVALID_SKIP_DATA_ROWS', '跳过的数据行数须为非负整数。', 'Data rows to skip must be a non-negative integer.');
+    }
     const input = source.replace(/^\uFEFF/, '');
     const lineEnd = /\r\n|\r|\n/g;
     for (let i = 0; i < skipRows; i++) {
-      if (!lineEnd.exec(input)) throw new Error('跳过前置行后找不到 CSV 表头。');
+      if (!lineEnd.exec(input)) {
+        throw traceError('HEADER_NOT_FOUND', '跳过前置行后找不到 CSV 表头。', 'Could not find a CSV header after skipping preamble rows.');
+      }
     }
     const text = input.slice(lineEnd.lastIndex).replace(/^(?:[^\S\r\n]*(?:\r\n|\r|\n))+/, '');
-    if (!text.trim()) throw new Error('CSV 文件为空。');
+    if (!text.trim()) throw traceError('EMPTY_CSV', 'CSV 文件为空。', 'CSV file is empty.');
     const header = text.match(/^(?:"(?:[^"]|"")*"|[^"\r\n])*/)?.[0] ?? '';
     const unquoted = header.replace(/"(?:[^"]|"")*"/g, '');
     const delimiter = [',', ';', '\t'].reduce((best, next) =>
@@ -98,7 +111,7 @@
           inQuotes = false;
           closedQuote = true;
         } else if (char === undefined) {
-          throw new Error('CSV 中有未闭合的引号。');
+          throw traceError('UNCLOSED_QUOTE', 'CSV 中有未闭合的引号。', 'CSV contains an unclosed quote.');
         } else {
           field += char;
         }
@@ -120,7 +133,7 @@
         field = '';
         inQuotes = true;
       } else if (char === '"' || (closedQuote && !/\s/.test(char))) {
-        throw new Error('CSV 中的引号格式不正确。');
+        throw traceError('MALFORMED_QUOTE', 'CSV 中的引号格式不正确。', 'CSV contains a malformed quoted field.');
       } else {
         field += char;
       }
@@ -128,11 +141,19 @@
     const headers = records.shift() ?? [];
     if (skipDataRows > 0) records.splice(0, skipDataRows);
     if (headers.length < 2 || headers.some(name => !name) || new Set(headers).size !== headers.length) {
-      throw new Error('CSV 表头至少需要两列，列名须非空且互不重复。');
+      throw traceError('INVALID_HEADERS', 'CSV 表头至少需要两列，列名须非空且互不重复。', 'CSV header requires at least two non-empty, distinct column names.');
     }
-    if (records.length < 2) throw new Error('CSV 至少需要两行数据。');
+    if (records.length < 2) {
+      throw traceError('TOO_FEW_ROWS', 'CSV 至少需要两行数据。', 'CSV requires at least two data rows.');
+    }
     const invalidRow = records.findIndex(row => row.length !== headers.length);
-    if (invalidRow >= 0) throw new Error(`第 ${invalidRow + 1} 条数据的列数与表头不一致。`);
+    if (invalidRow >= 0) {
+      throw traceError(
+        'COLUMN_COUNT_MISMATCH',
+        `第 ${invalidRow + 1} 条数据的列数与表头不一致。`,
+        `Row ${invalidRow + 1} does not match the header column count.`
+      );
+    }
     return { headers, records };
   }
 
@@ -171,7 +192,9 @@
 
   function sampleLimit(time, maximum) {
     if (maximum !== undefined) {
-      if (!Number.isFinite(maximum) || maximum <= 0) throw new Error('最大采样间隔须大于 0。');
+      if (!Number.isFinite(maximum) || maximum <= 0) {
+        throw traceError('INVALID_MAX_GAP', '最大采样间隔须大于 0。', 'Maximum sample interval must be greater than 0.');
+      }
       return maximum;
     }
     const sizes = time.slice(1).map((t, i) => t - time[i]).sort((a, b) => a - b);
@@ -186,20 +209,36 @@
     const indices = [columns.time, columns.signal, columns.trigger].map(name => csv.headers.indexOf(name));
     const useTrigger = event.edge !== 'first';
     const required = useTrigger ? indices : indices.slice(0, 2);
-    if (required.includes(-1) || indices[0] === indices[1]) throw new Error('请选择有效的时间列、信号列和所需的触发列。');
+    if (required.includes(-1) || indices[0] === indices[1]) {
+      throw traceError('INVALID_COLUMNS', '请选择有效的时间列、信号列和所需的触发列。', 'Select valid time, signal, and trigger columns.');
+    }
     const time = [];
     const values = [];
     let triggerIndex;
     let found = 0;
     let previousTrigger;
     const scale = TIME_UNIT_SCALES[columns.timeUnit ?? 's'];
-    if (!scale) throw new Error('不支持的时间单位，请选择 s、ms、us 或 ns。');
+    if (!scale) {
+      throw traceError('UNSUPPORTED_TIME_UNIT', '不支持的时间单位，请选择 s、ms、us 或 ns。', 'Unsupported time unit; choose s, ms, us, or ns.');
+    }
     for (const [index, row] of csv.records.entries()) {
       const t = numeric(row[indices[0]]) * scale;
       const y = numeric(row[indices[1]]);
       const trigger = useTrigger ? numeric(row[indices[2]]) : 0;
-      if (![t, y, trigger].every(Number.isFinite)) throw new Error(`第 ${index + 1} 条数据的所选列包含空值或非数值。`);
-      if (index > 0 && t <= time[index - 1]) throw new Error(`时间列必须严格递增，第 ${index + 1} 条数据重复或倒序。`);
+      if (![t, y, trigger].every(Number.isFinite)) {
+        throw traceError(
+          'NON_NUMERIC_VALUE',
+          `第 ${index + 1} 条数据的所选列包含空值或非数值。`,
+          `Row ${index + 1} contains an empty or non-numeric value in a selected column.`
+        );
+      }
+      if (index > 0 && t <= time[index - 1]) {
+        throw traceError(
+          'NON_MONOTONIC_TIME',
+          `时间列必须严格递增，第 ${index + 1} 条数据重复或倒序。`,
+          `Time column must be strictly increasing (duplicate or out-of-order timestamp at row ${index + 1}).`
+        );
+      }
       if (index > 0 && useTrigger && triggerIndex === undefined) {
         const rising = previousTrigger < event.threshold && trigger >= event.threshold;
         const falling = previousTrigger > event.threshold && trigger <= event.threshold;
@@ -214,11 +253,21 @@
     const maxSampleGap = sampleLimit(time, maximum);
     let triggerTime = time[0];
     if (useTrigger) {
-      if (triggerIndex === undefined) throw new Error(`未找到第 ${event.occurrence} 次${event.edge === 'rising' ? '上升' : '下降'}穿越阈值 ${event.threshold}。`);
+      if (triggerIndex === undefined) {
+        throw traceError(
+          'TRIGGER_NOT_FOUND',
+          `未找到第 ${event.occurrence} 次${event.edge === 'rising' ? '上升' : '下降'}穿越阈值 ${event.threshold}。`,
+          `Did not find ${event.edge === 'rising' ? 'rising' : 'falling'} crossing #${event.occurrence} across threshold ${event.threshold}.`
+        );
+      }
       const before = time[triggerIndex - 1];
       const after = time[triggerIndex];
       if (exceedsGap(before, after, maxSampleGap)) {
-        throw new Error('所选触发沿跨采样缺口，无法确定触发时刻。请选择首个采样点或检查最大采样间隔。');
+        throw traceError(
+          'TRIGGER_ACROSS_GAP',
+          '所选触发沿跨采样缺口，无法确定触发时刻。请选择首个采样点或检查最大采样间隔。',
+          'Selected trigger edge spans a sampling gap. Choose First sample alignment or increase the max sample interval.'
+        );
       }
       const previous = numeric(csv.records[triggerIndex - 1][indices[2]]);
       const current = numeric(csv.records[triggerIndex][indices[2]]);
@@ -226,7 +275,7 @@
     }
     const aligned = time.map(t => t - triggerTime);
     if (!Number.isFinite(aligned.at(-1) - aligned[0]) || aligned.some((t, i) => i > 0 && t <= aligned[i - 1])) {
-      throw new Error('对齐后的时间范围超出数值精度。');
+      throw traceError('TIME_RANGE_PRECISION', '对齐后的时间范围超出数值精度。', 'Aligned time range exceeds numeric precision.');
     }
     const gaps = [];
     for (let i = 1; i < time.length; i++) {
@@ -266,10 +315,14 @@
   }
 
   function compare(a, b, tolerance) {
-    if (!Number.isFinite(tolerance) || tolerance < 0) throw new Error('容差须为大于或等于 0 的数值。');
+    if (!Number.isFinite(tolerance) || tolerance < 0) {
+      throw traceError('INVALID_TOLERANCE', '容差须为大于或等于 0 的数值。', 'Tolerance must be a number greater than or equal to 0.');
+    }
     const start = Math.max(a.time[0], b.time[0]);
     const end = Math.min(a.time.at(-1), b.time.at(-1));
-    if (!(start < end)) throw new Error('对齐后没有可比较的重叠时段。');
+    if (!(start < end)) {
+      throw traceError('NO_OVERLAP', '对齐后没有可比较的重叠时段。', 'No overlapping time span to compare after alignment.');
+    }
     const sampleA = sampler(a);
     const sampleB = sampler(b);
     const gaps = [
@@ -295,7 +348,9 @@
         const va = sampleA(t);
         const vb = sampleB(t);
         const delta = vb - va;
-        if (![va, vb, delta].every(Number.isFinite)) throw new Error('数据的数值范围过大，无法进行插值。');
+        if (![va, vb, delta].every(Number.isFinite)) {
+          throw traceError('INTERPOLATION_OVERFLOW', '数据的数值范围过大，无法进行插值。', 'Signal values exceed finite range for interpolation.');
+        }
         points.push({ t, a: va, b: vb, delta, breakBefore: t === span.start });
         if (t === span.end) break;
         while (ia < a.time.length && a.time[ia] <= t) ia++;

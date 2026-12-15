@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- Localize failure messages as well as labels: every parse, alignment and comparison error now carries a stable `error.code` and an English `error.messageEn`, so the English interface no longer shows Chinese validation text. The default `error.message` stays Chinese, so existing callers and tests keep working.
+- Re-render the error box when the language is switched, including when an error is already on screen.
+
 ## 0.4.0
 
 - Bilingual interface and report: the top bar toggles ZH/EN (or append `?lang=en`), and every label, axis title, unit, gap table and chart legend in the exported offline HTML follows the selected language.

@@ -318,3 +318,47 @@ test('支持 s / ms / us / ns 时间单位换算与跨单位触发对齐', () =>
   close(diff.comparableDuration, 0.002, 1e-12);
   assert.throws(() => prepare(usCsv, { time: 'time_us', signal: 'v', trigger: 'trig', timeUnit: 'ps' }, event()), /不支持的时间单位/);
 });
+
+test('所有解析、准备与对比错误均同时提供结构化错误码与英文提示（不破坏默认中文报错）', () => {
+  const checkBilingualError = (fn, expectedCode, zhPattern, enPattern) => {
+    let caught = null;
+    try {
+      fn();
+    } catch (err) {
+      caught = err;
+    }
+    assert.ok(caught instanceof Error, `Expected Error for ${expectedCode}`);
+    assert.equal(caught.code, expectedCode);
+    assert.match(caught.message, zhPattern);
+    assert.equal(typeof caught.messageEn, 'string');
+    assert.match(caught.messageEn, enPattern);
+    assert.ok(!/[\u4e00-\u9fff]/.test(caught.messageEn), `English error must not contain Chinese: ${caught.messageEn}`);
+  };
+
+  checkBilingualError(() => parseCSV('   '), 'EMPTY_CSV', /为空/, /empty/i);
+  checkBilingualError(() => parseCSV('a,b\n1,2\n3'), 'COLUMN_COUNT_MISMATCH', /第 2 条/, /Row 2/i);
+  checkBilingualError(
+    () => prepare(parseCSV('time_s,trig,y\n0,0,0\n1,0,1\n'), columns(), event()),
+    'TRIGGER_NOT_FOUND',
+    /未找到第 1 次上升/,
+    /rising crossing #1/i
+  );
+  checkBilingualError(
+    () => prepare(parseCSV('time_s,trig,y\n0,0,0\n1,1,1\n'), columns({ timeUnit: 'ps' }), event()),
+    'UNSUPPORTED_TIME_UNIT',
+    /不支持的时间单位/,
+    /Unsupported time unit/i
+  );
+  checkBilingualError(
+    () => compare(series([0, 1], [0, 0]), series([5, 6], [0, 0]), 0),
+    'NO_OVERLAP',
+    /没有可比较的重叠时段/,
+    /No overlapping time span/i
+  );
+  checkBilingualError(
+    () => compare(series([0, 1], [0, 0]), series([0, 1], [0, 0]), -1),
+    'INVALID_TOLERANCE',
+    /容差/,
+    /Tolerance/i
+  );
+});
