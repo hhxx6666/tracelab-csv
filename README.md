@@ -17,6 +17,8 @@ Both samples are deterministically generated fixtures. The baseline is sampled e
 
 To compare two real oscilloscope captures, try the shared Tektronix rising-edge example with RailTrace. It includes source data, import settings, expected results, and a downloadable report. [Measured Tektronix example](samples/tektronix-mdo3024/README.md)
 
+TraceLab CSV also opens paired 10 kHz `GFM` (baseline) and `GFL` (candidate) time-domain CSV exports from [WeakGrid-GFM Lab](https://github.com/hhxx6666/weak-grid-lab) without manual column mapping (`time_s` and `trigger_event` are detected automatically).
+
 ## CSV format and trigger settings
 
 Use UTF-8 CSV with unique column names on the header row. Commas, semicolons and tabs are supported, as are quoted fields.
