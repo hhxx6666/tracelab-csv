@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.2
+
+- Align epoch-scale time columns as offsets from the first sample instead of scaling each timestamp first: a base near `1.7e15 µs` no longer loses sub-sample spacing or inflates the gap tolerance. If the aligned range still exceeds numeric precision, parsing fails with `TIME_RANGE_PRECISION`.
+- Guard trigger-edge interpolation when the two adjacent trigger samples sit near opposite extremes (for example `-1e308` and `1e308`): the midpoint fraction is computed with halved values so the trigger time stays finite and centred.
+- Document that WeakGrid-GFM Lab's paired CSV export is recorded at 500 Hz (every 20th step of its 10 kHz solver).
+
 ## 0.4.1
 
 - Localize failure messages as well as labels: every parse, alignment and comparison error now carries a stable `error.code` and an English `error.messageEn`, so the English interface no longer shows Chinese validation text. The default `error.message` stays Chinese, so existing callers and tests keep working.
