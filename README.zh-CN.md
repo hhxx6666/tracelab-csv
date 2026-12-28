@@ -17,7 +17,7 @@
 
 TraceLab 和 RailTrace 提供同一组 Tektronix 实测上升沿样例，可核对 CSV 导入参数、预期结果和离线报告。 [实测波形样例](samples/tektronix-mdo3024/README.md)
 
-TraceLab CSV 也原生承接 [WeakGrid-GFM Lab](https://github.com/hhxx6666/weak-grid-lab) 导出的 10 kHz `GFM`（基准）与 `GFL`（待测）配对时域 CSV，拖入后自动识别 `time_s` 时间列与 `trigger_event` 触发沿，无需手动列映射。
+TraceLab CSV 也原生承接 [WeakGrid-GFM Lab](https://github.com/hhxx6666/weak-grid-lab) 导出的 500 Hz `GFM`（基准）与 `GFL`（待测）配对时域 CSV（10 kHz 求解器默认每 20 步记录一次），拖入后自动识别 `time_s` 时间列与 `trigger_event` 触发沿，无需手动列映射。
 
 ## CSV 格式和触发设置
 

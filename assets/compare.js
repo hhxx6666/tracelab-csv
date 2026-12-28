@@ -214,6 +214,8 @@
     }
     const time = [];
     const values = [];
+    let origin;
+    let previousTime;
     let triggerIndex;
     let found = 0;
     let previousTrigger;
@@ -222,7 +224,8 @@
       throw traceError('UNSUPPORTED_TIME_UNIT', '不支持的时间单位，请选择 s、ms、us 或 ns。', 'Unsupported time unit; choose s, ms, us, or ns.');
     }
     for (const [index, row] of csv.records.entries()) {
-      const t = numeric(row[indices[0]]) * scale;
+      const rawTime = numeric(row[indices[0]]);
+      const t = rawTime * scale;
       const y = numeric(row[indices[1]]);
       const trigger = useTrigger ? numeric(row[indices[2]]) : 0;
       if (![t, y, trigger].every(Number.isFinite)) {
@@ -232,7 +235,7 @@
           `Row ${index + 1} contains an empty or non-numeric value in a selected column.`
         );
       }
-      if (index > 0 && t <= time[index - 1]) {
+      if (index > 0 && rawTime <= previousTime) {
         throw traceError(
           'NON_MONOTONIC_TIME',
           `时间列必须严格递增，第 ${index + 1} 条数据重复或倒序。`,
@@ -247,11 +250,20 @@
         }
       }
       previousTrigger = trigger;
-      time.push(t);
+      // Work in offsets. Scaling an epoch timestamp first can lose
+      // sub-sample precision and inflate the tolerance for missing samples.
+      origin ??= rawTime;
+      previousTime = rawTime;
+      const offset = rawTime - origin;
+      const seconds = Number.isFinite(offset) ? offset * scale : t - origin * scale;
+      if (!Number.isFinite(seconds) || (index > 0 && seconds <= time[index - 1])) {
+        throw traceError('TIME_RANGE_PRECISION', '对齐后的时间范围超出数值精度。', 'Aligned time range exceeds numeric precision.');
+      }
+      time.push(seconds);
       values.push(y);
     }
     const maxSampleGap = sampleLimit(time, maximum);
-    let triggerTime = time[0];
+    let triggerOffset = 0;
     if (useTrigger) {
       if (triggerIndex === undefined) {
         throw traceError(
@@ -271,9 +283,14 @@
       }
       const previous = numeric(csv.records[triggerIndex - 1][indices[2]]);
       const current = numeric(csv.records[triggerIndex][indices[2]]);
-      triggerTime = before + (after - before) * (event.threshold - previous) / (current - previous);
+      const span = current - previous;
+      const fraction = Number.isFinite(span)
+        ? (event.threshold - previous) / span
+        : (event.threshold / 2 - previous / 2) / (current / 2 - previous / 2);
+      triggerOffset = before + (after - before) * fraction;
     }
-    const aligned = time.map(t => t - triggerTime);
+    const triggerTime = origin * scale + triggerOffset;
+    const aligned = time.map(t => t - triggerOffset);
     if (!Number.isFinite(aligned.at(-1) - aligned[0]) || aligned.some((t, i) => i > 0 && t <= aligned[i - 1])) {
       throw traceError('TIME_RANGE_PRECISION', '对齐后的时间范围超出数值精度。', 'Aligned time range exceeds numeric precision.');
     }

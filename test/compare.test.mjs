@@ -362,3 +362,21 @@ test('所有解析、准备与对比错误均同时提供结构化错误码与�
     /Tolerance/i
   );
 });
+
+test('大时间基准不改变微秒触发对齐、采样缺口与波形差值', () => {
+  const trace = origin => {
+    const rows = [0, 1, 2, 4, 5].map((offset, i) => [origin + offset, Number(i > 0), i]);
+    return prepare(parseCSV(['time_s,trig,y', ...rows].join('\n')), columns({ timeUnit: 'us' }), event(), 1.5e-6);
+  };
+  const base = trace(0);
+  const shifted = trace(1760000000000000);
+  assert.deepEqual(shifted.time, base.time);
+  assert.deepEqual(shifted.gaps, base.gaps);
+  assert.equal(shifted.gaps.length, 1);
+  assert.equal(compare(base, shifted, 0).rmse, 0);
+});
+
+test('极大正负触发电压跨零时插值仍位于中点', () => {
+  const csv = parseCSV('time_s,trig,y\n0,-1e308,0\n2,1e308,1\n');
+  assert.equal(prepare(csv, columns(), event({ threshold: 0 })).triggerTime, 1);
+});
